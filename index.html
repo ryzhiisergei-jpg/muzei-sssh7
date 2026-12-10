@@ -136,9 +136,8 @@
 
 <div id="tools" class="panel">
   <button id="btnGuest">Книга отзывов</button>
-  <button id="btnAdd">Пополнить коллекцию</button>
   <button id="btnHelp">Как управлять</button>
-  <div class="note">Экспонаты и отзывы сохраняются в браузере этого компьютера.</div>
+  <div class="note">Отзывы сохраняются в браузере этого компьютера.</div>
 </div>
 
 <div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
@@ -157,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxhqzmek"></script>
+<script src="data.js?v=mxhs13zm"></script>
 <script>
 (function () {
   "use strict";
@@ -1611,7 +1610,7 @@
       photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") +
       '</div>' +
       '<div class="text">Всего на стене ' + photos.length + ' фотографий. Нажмите на снимок, чтобы рассмотреть его крупнее.\n\n' +
-      'Стену можно пополнить: кнопка «Пополнить коллекцию» — выберите зал «Стены памяти», добавьте название, описание и фотографию.</div>' +
+      'Стену пополняют сотрудники музея: новые фотографии из фондов добавляются в экспозицию при обновлении.' + '</div>' +
       '<div class="actions"><button class="act" id="gwClose">Вернуться в зал</button></div>'
     );
     const main = el("gwMain");
@@ -1678,119 +1677,6 @@
   }
 
   // ---------- пополнение коллекции ----------
-  function openAddExhibit() {
-    const hallOptions = DATA.halls.map((h, i) =>
-      '<option value="' + h.key + '"' + (i === state.hall ? " selected" : "") + '>' + esc(h.title) + "</option>").join("");
-    showModal(
-      '<div class="cap">Фонды музея</div>' +
-      '<h2>Пополнить коллекцию</h2>' +
-      '<div class="subtitle">Новый экспонат появится в выбранном зале на стенде</div>' +
-      '<div class="field"><label>Зал</label><select id="addHall">' + hallOptions + '</select></div>' +
-      '<div class="field"><label>Название экспоната</label><input id="addTitle" maxlength="90" placeholder="Например, пожарный ствол"></div>' +
-      '<div class="field"><label>Подпись</label><input id="addSub" maxlength="120" placeholder="Раздел, год, дар музею"></div>' +
-      '<div class="field"><label>Описание</label><textarea id="addText" maxlength="3000" placeholder="Что это за предмет и чем он важен"></textarea></div>' +
-      '<div class="field"><label>Фотография</label><input id="addPhoto" type="file" accept="image/*"></div>' +
-      '<div class="actions"><button class="act" id="addSave">Добавить в коллекцию</button>' +
-      '<button class="act ghost" id="addExport">Скачать коллекцию</button>' +
-      '<button class="act ghost" id="addImport">Загрузить коллекцию</button>' +
-      '<button class="act ghost" id="addClose">Закрыть</button></div>' +
-      '<input type="file" id="importFile" accept="application/json" style="display:none">'
-    );
-
-    el("addSave").onclick = () => {
-      const title = el("addTitle").value.trim();
-      const text = el("addText").value.trim();
-      const hallKey = el("addHall").value;
-      const subtitle = el("addSub").value.trim();
-      if (!title || !text) { toast("Нужны название и описание", "", 2000); return; }
-      const finish = (dataUrl) => {
-        const list = loadUserExhibits();
-        const id = "user-" + Date.now().toString(36);
-        let photoName = null;
-        if (dataUrl) {
-          photoName = id;
-          DATA.images[photoName] = dataUrl;
-        }
-        list.push({
-          id: id,
-          hall: hallKey,
-          kind: "stand",
-          title: title,
-          subtitle: subtitle,
-          text: text,
-          photos: photoName ? [photoName] : [],
-          userAdded: true
-        });
-        if (!writeJSON(STORAGE_EXTRA, list)) return;
-        state.exhibits = allExhibits();
-        closeModal();
-        mountHall(Math.max(0, DATA.halls.findIndex(h => h.key === hallKey)));
-        toast("Экспонат добавлен", "Стенд установлен в зале", 2200);
-      };
-
-      const file = el("addPhoto").files && el("addPhoto").files[0];
-      if (!file) { finish(null); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const max = 900;
-          const scale = Math.min(1, max / img.width, max / img.height);
-          const cv = document.createElement("canvas");
-          cv.width = Math.round(img.width * scale);
-          cv.height = Math.round(img.height * scale);
-          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-          finish(cv.toDataURL("image/jpeg", 0.75));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    el("addExport").onclick = () => {
-      const payload = { museum: DATA.museum.title, exhibits: loadUserExhibits(), images: {} };
-      loadUserExhibits().forEach(e => (e.photos || []).forEach(p => {
-        if (DATA.images[p] && p.indexOf("user-") === 0) payload.images[p] = DATA.images[p];
-      }));
-      download("kollekciya-muzeya.json", JSON.stringify(payload, null, 1));
-    };
-
-    el("addImport").onclick = () => el("importFile").click();
-    el("importFile").onchange = () => {
-      const f = el("importFile").files && el("importFile").files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        try {
-          const obj = JSON.parse(r.result);
-          const incoming = Array.isArray(obj.exhibits) ? obj.exhibits : [];
-          if (!incoming.length) throw new Error("нет экспонатов");
-          DB: {
-            const list = loadUserExhibits();
-            const ids = new Set(list.map(x => x.id));
-            incoming.forEach(e => {
-              if (!e || !e.id || ids.has(e.id)) return;
-              list.push(e); ids.add(e.id);
-              (e.photos || []).forEach(p => {
-                if (obj.images && obj.images[p] && !DATA.images[p]) DATA.images[p] = obj.images[p];
-              });
-            });
-            writeJSON(STORAGE_EXTRA, list);
-          }
-          state.exhibits = allExhibits();
-          closeModal();
-          mountHall(state.hall);
-          toast("Коллекция загружена", "Экспонатов: " + incoming.length, 2400);
-        } catch (err) {
-          toast("Не удалось прочитать файл", err.message, 2400);
-        }
-      };
-      r.readAsText(f);
-    };
-
-    el("addClose").onclick = closeModal;
-  }
-
   function openHelp() {
     showModal(
       '<div class="cap">Помощь</div><h2>Как осматривать музей</h2>' +
@@ -1798,7 +1684,6 @@
       "Мышью: щёлкните по полу — появится светящаяся метка, второй щелчок перенесёт вас в эту точку. Щелчок по стенду сразу подводит к нему и открывает карточку экспоната. Мышь с зажатой кнопкой — поворот камеры, колесо — приближение.\n\n" +
       "Подойдите к стенду с подсветкой: внизу появится подсказка, нажмите E — откроется карточка экспоната с фотографиями и описанием.\n\n" +
       "Вестибюль: у тумбы с книгой можно оставить отзыв и скачать книгу отзывов.\n\n" +
-      "Коллекция: кнопка «Пополнить коллекцию» добавляет новый стенд в выбранный зал. Экспонаты хранятся в браузере этого компьютера; кнопки «Скачать коллекцию» и «Загрузить коллекцию» переносят их на другой компьютер.\n\n" +
       "Дверь в конце зала ведёт в следующий зал. Слева можно вернуться в уже открытые залы." +
       '</div><div class="actions"><button class="act" id="helpClose">Понятно</button></div>'
     );
@@ -2183,7 +2068,6 @@
     if (note) note.textContent = "";
     if (beginRequested) beginMuseum();
     el("btnGuest").onclick = () => openGuestBook();
-    el("btnAdd").onclick = () => openAddExhibit();
     el("btnHelp").onclick = openHelp;
     el("overlay").addEventListener("mousedown", e => { if (e.target === el("overlay")) closeModal(); });
 
@@ -2239,6 +2123,6 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxhqzmek"></script>
+<script src="assets/mobile.js?v=mxhs13zm"></script>
 </body>
 </html>
