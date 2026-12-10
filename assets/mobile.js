@@ -279,7 +279,7 @@
     if (ok) ok.onclick = function () { m.closeModal(); };
   }
 
-  if (coarse) {
+  if (window.innerWidth <= 900 || isTouch) {
     var helpBtn = document.getElementById("btnHelp");
     if (helpBtn) {
       helpBtn.addEventListener("click", function (e) {
