@@ -74,10 +74,13 @@
 
   function applyResponsive() {
     var narrow = window.innerWidth <= 900 || isTouch;
+    var padEl = document.getElementById("mmPad");
     if (narrow) {
       if (!hintApplied && keysLine) { keysLine.innerHTML = keysTouch; hintApplied = true; }
+      if (padEl) padEl.classList.add("on");
     } else if (!isTouch) {
       if (hintApplied && keysLine) { keysLine.innerHTML = keysOriginal; hintApplied = false; }
+      if (padEl) padEl.classList.remove("on");
     }
   }
 
