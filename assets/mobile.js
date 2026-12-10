@@ -28,7 +28,7 @@
     "  #start .keys { font-size: 11px; }",
     "}",
     /* кнопки управления */
-    "#mmMenu { position: absolute; top: 8px; left: 8px; z-index: 42; width: 40px; height: 40px; padding: 0; display: none;",
+    "#mmMenu { position: absolute; top: 8px; left: 8px; z-index: 46; width: 44px; height: 44px; padding: 0; display: none;",
     "  align-items: center; justify-content: center; font-size: 18px; line-height: 1; color: #f0e2c2;",
     "  background: linear-gradient(180deg, rgba(46,38,28,.94), rgba(26,21,15,.95));",
     "  border: 1px solid #b99a55; border-radius: 10px; cursor: pointer; }",
@@ -50,7 +50,7 @@
     "  background: rgba(22,17,11,.82); border: 1px solid rgba(201,162,74,.55); pointer-events: none;",
     "  opacity: 0; transition: opacity .35s; }",
     "#mmTip.show { opacity: 1; }",
-    "canvas { touch-action: none; }",
+    "canvas, #app { touch-action: none; }",
     "body.mm-modal #tools, body.mm-modal #halls { display: none !important; }",
     "/* пока открыта карточка — панели управления не мешают */",
     "#overlay.show ~ #mmPad, #overlay.show ~ #mmMenu, #overlay.show ~ #mmTip { display: none !important; }",
@@ -87,16 +87,52 @@
   applyResponsive();
 
   // кнопка меню залов (на узких экранах)
+  var suppressTap = false;
   var menuBtn = document.createElement("button");
   menuBtn.id = "mmMenu";
   menuBtn.type = "button";
   menuBtn.setAttribute("aria-label", "Залы музея");
   menuBtn.textContent = "☰";
   document.body.appendChild(menuBtn);
-  menuBtn.addEventListener("click", function () {
-    var halls = document.getElementById("halls");
-    if (halls) halls.classList.toggle("open");
+
+  function updateMenuIcon() {
+    var box = document.getElementById("halls");
+    var open = !!(box && box.classList.contains("open"));
+    menuBtn.textContent = open ? "✕" : "☰";
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function closeMenu() {
+    var box = document.getElementById("halls");
+    if (box && box.classList.contains("open")) box.classList.remove("open");
+    updateMenuIcon();
+  }
+
+  menuBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var box = document.getElementById("halls");
+    if (!box) return;
+    box.classList.toggle("open");
+    updateMenuIcon();
   });
+
+  // касание вне меню закрывает его; список залов закрывается после выбора
+  document.addEventListener("pointerdown", function (e) {
+    var box = document.getElementById("halls");
+    if (!box || !box.classList.contains("open")) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("#halls, #mmMenu")) return;
+    closeMenu();
+    suppressTap = true;
+  }, true);
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest("#halls .hallrow")) {
+      setTimeout(closeMenu, 0);
+    }
+  }, true);
 
   // панель кнопок для сенсорных экранов
   var pad = document.createElement("div");
@@ -145,37 +181,42 @@
     } catch (e) {}
 
     var start = null, moved = false, lastX = 0, lastY = 0;
+    var appEl = document.getElementById("app") || canvas;
 
-    canvas.addEventListener("touchstart", function (e) {
-      if (e.touches.length !== 1) return;
-      var t = e.touches[0];
-      start = { x: t.clientX, y: t.clientY, t: Date.now() };
-      lastX = t.clientX; lastY = t.clientY; moved = false;
-      e.preventDefault();
+    function onUI(el) {
+      return !!(el && el.closest && el.closest(".panel, .mmBtn, #mmMenu, #overlay, #start"));
+    }
+
+    appEl.addEventListener("pointerdown", function (e) {
+      if (suppressTap) { suppressTap = false; return; }
+      if (onUI(e.target)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      start = { x: e.clientX, y: e.clientY, t: Date.now() };
+      lastX = e.clientX; lastY = e.clientY; moved = false;
+      try { appEl.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.pointerType !== "mouse") e.preventDefault();
     }, { passive: false });
 
-    canvas.addEventListener("touchmove", function (e) {
-      if (e.touches.length !== 1 || !start) return;
-      var t = e.touches[0];
-      var dx = t.clientX - lastX, dy = t.clientY - lastY;
-      lastX = t.clientX; lastY = t.clientY;
-      if (Math.abs(t.clientX - start.x) > 8 || Math.abs(t.clientY - start.y) > 8) moved = true;
+    appEl.addEventListener("pointermove", function (e) {
+      if (!start) return;
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8) moved = true;
       if (m.look) m.look(-dx * 0.0045, -dy * 0.0038);
-      e.preventDefault();
+      if (e.pointerType !== "mouse") e.preventDefault();
     }, { passive: false });
 
-    canvas.addEventListener("touchend", function (e) {
+    appEl.addEventListener("pointerup", function (e) {
       if (!start) return;
       var dt = Date.now() - start.t;
       var pt = start;
       start = null;
-      if (!moved && dt < 450 && m.click) {
-        if (m.state && m.state.phase === "play") m.click(pt.x, pt.y);
+      if (!moved && dt < 500 && m.click && m.state && m.state.phase === "play") {
+        m.click(pt.x, pt.y);
       }
-      e.preventDefault();
-    }, { passive: false });
+    });
 
-    canvas.addEventListener("touchcancel", function () { start = null; }, { passive: true });
+    appEl.addEventListener("pointercancel", function () { start = null; });
 
     showTip();
   }
