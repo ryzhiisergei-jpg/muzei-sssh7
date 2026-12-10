@@ -18,7 +18,7 @@
     "  #hud .sub { font-size: 10.5px; }",
     "  #halls { display: none; }",
     "  #halls.open { display: block; top: 56px; left: 8px; width: 244px; max-height: 76vh; overflow: auto; z-index: 44; }",
-    "  #tools { top: 56px; left: 50%; right: auto; transform: translateX(-50%); width: auto; padding: 5px; display: flex; gap: 6px; z-index: 31; }",
+    "  #tools { top: 56px; left: 50%; right: auto; transform: translateX(-50%); width: calc(100% - 16px); max-width: 520px; padding: 5px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; z-index: 31; }",
     "  #tools button { font-size: 10.5px; padding: 6px 10px; margin: 0; white-space: nowrap; }",
     "  #tools .note { display: none; }",
     "  #hint { display: none; }",
