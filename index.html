@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxhs13zm"></script>
+<script src="data.js?v=mxht08op"></script>
 <script>
 (function () {
   "use strict";
@@ -1508,6 +1508,82 @@
     const h = DATA.halls[state.hall];
     el("roomName").textContent = h.title;
     el("roomSub").textContent = h.subtitle;
+    updateAmbient(h.key);
+  }
+
+  // ---------- фоновая музыка зала ----------
+  const AUDIO_TRAUMEREI = "audio/traumerei.mp3";
+  const AMBIENT = {
+    war: { src: AUDIO_TRAUMEREI, volume: 0.2, title: "Роберт Шуман. «Грёзы» (Kinderszenen, ор. 15 № 7), фортепиано — общественное достояние, Musopen" }
+  };
+  let ambientEl = null, ambientHallKey = null;
+  let ambientWanted = readJSON("museumSoundOn", true);
+  let soundBtn = null, ambientFadeTimer = null;
+
+  function soundButton() {
+    if (soundBtn) return soundBtn;
+    const tools = el("tools");
+    if (!tools) return null;
+    soundBtn = document.createElement("button");
+    soundBtn.id = "btnSound";
+    soundBtn.type = "button";
+    soundBtn.addEventListener("click", () => {
+      ambientWanted = !ambientWanted;
+      writeJSON("museumSoundOn", ambientWanted);
+      updateAmbient(DATA.halls[state.hall].key, true);
+    });
+    tools.insertBefore(soundBtn, tools.querySelector(".note"));
+    soundBtn.style.display = "none";
+    return soundBtn;
+  }
+
+  function fadeAmbient(target, ms) {
+    if (!ambientEl) return;
+    if (ambientFadeTimer) { clearInterval(ambientFadeTimer); ambientFadeTimer = null; }
+    const from = ambientEl.volume, t0 = Date.now();
+    ambientFadeTimer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      ambientEl.volume = Math.max(0, Math.min(1, from + (target - from) * k));
+      if (k >= 1) { clearInterval(ambientFadeTimer); ambientFadeTimer = null; }
+    }, 40);
+  }
+
+  function stopAmbient() {
+    if (!ambientEl) return;
+    fadeAmbient(0, 500);
+    setTimeout(() => { if (ambientEl && ambientEl.volume < 0.02) { ambientEl.pause(); ambientHallKey = null; } }, 560);
+  }
+
+  function updateAmbient(hallKey, force) {
+    const conf = AMBIENT[hallKey];
+    const btn = soundButton();
+    if (btn) {
+      btn.style.display = conf ? "" : "none";
+      if (conf) {
+        btn.textContent = ambientWanted ? "♪ Музыка зала: вкл" : "♪ Музыка зала: выкл";
+        btn.title = conf.title;
+        btn.setAttribute("aria-pressed", ambientWanted ? "true" : "false");
+      }
+    }
+    if (!conf) { if (ambientHallKey) stopAmbient(); return; }
+    if (!ambientEl) {
+      ambientEl = new Audio(conf.src);
+      ambientEl.loop = true;
+      ambientEl.preload = "none";
+      ambientEl.volume = 0;
+    }
+    if (!ambientWanted) { if (!ambientEl.paused) stopAmbient(); return; }
+    if (ambientHallKey === hallKey && !ambientEl.paused && !force) return;
+    ambientHallKey = hallKey;
+    const start = () => {
+      ambientEl.volume = 0;
+      const p = ambientEl.play();
+      if (p && p.then) p.then(() => fadeAmbient(conf.volume, 2500)).catch(() => {
+        if (btn) { btn.textContent = "♪ Включить музыку"; btn.title = "Браузер ждёт нажатия — включите музыку кнопкой"; }
+      });
+      else fadeAmbient(conf.volume, 2500);
+    };
+    if (ambientEl.paused) start(); else fadeAmbient(conf.volume, 800);
   }
 
   // ---------- взаимодействие ----------
@@ -2123,6 +2199,6 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxhs13zm"></script>
+<script src="assets/mobile.js?v=mxht08op"></script>
 </body>
 </html>
