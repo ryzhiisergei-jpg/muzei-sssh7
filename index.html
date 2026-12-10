@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14100b">
 <meta name="description" content="Виртуальный музей пожарного дела «Огнеборцы» МБОУ ССШ № 7 города Камышина: девять залов, история пожарной охраны и техники, кадеты, выпускники, память.">
-<title>Р’РёСЂС‚СѓР°Р»СЊРЅС‹Р№ РјСѓР·РµР№ РїРѕР¶Р°СЂРЅРѕРіРѕ РґРµР»Р° вЂ” РњР‘РћРЈ РЎРЎРЁ в„– 7, РљР°РјС‹С€РёРЅ</title>
+<title>Виртуальный музей пожарного дела — МБОУ ССШ № 7, Камышин</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #14100b; font-family: Georgia, "Times New Roman", serif; }
@@ -124,39 +124,39 @@
 <div id="app"></div>
 
 <div id="hud" class="panel">
-  <div class="cap">Р’РёСЂС‚СѓР°Р»СЊРЅС‹Р№ РјСѓР·РµР№ РїРѕР¶Р°СЂРЅРѕРіРѕ РґРµР»Р° В· РЎРЎРЁ в„– 7, РљР°РјС‹С€РёРЅ</div>
-  <div class="room" id="roomName">Р’РµСЃС‚РёР±СЋР»СЊ</div>
-  <div class="sub" id="roomSub">Р’С…РѕРґ РІ РјСѓР·РµР№</div>
+  <div class="cap">Виртуальный музей пожарного дела · ССШ № 7, Камышин</div>
+  <div class="room" id="roomName">Вестибюль</div>
+  <div class="sub" id="roomSub">Вход в музей</div>
 </div>
 
 <div id="halls" class="panel">
-  <h4>Р—Р°Р»С‹ РјСѓР·РµСЏ</h4>
+  <h4>Залы музея</h4>
   <div id="hallList"></div>
 </div>
 
 <div id="tools" class="panel">
-  <button id="btnGuest">РљРЅРёРіР° РѕС‚Р·С‹РІРѕРІ</button>
-  <button id="btnHelp">РљР°Рє СѓРїСЂР°РІР»СЏС‚СЊ</button>
-  <div class="note">РћС‚Р·С‹РІС‹ СЃРѕС…СЂР°РЅСЏСЋС‚СЃСЏ РІ Р±СЂР°СѓР·РµСЂРµ СЌС‚РѕРіРѕ РєРѕРјРїСЊСЋС‚РµСЂР°.</div>
+  <button id="btnGuest">Книга отзывов</button>
+  <button id="btnHelp">Как управлять</button>
+  <div class="note">Отзывы сохраняются в браузере этого компьютера.</div>
 </div>
 
-<div id="hint" class="panel">РџРѕРґРѕР№РґРёС‚Рµ Рє СЌРєСЃРїРѕРЅР°С‚Сѓ Рё РЅР°Р¶РјРёС‚Рµ <kbd>E</kbd></div>
+<div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
 <div id="toast" class="panel"></div>
 <div id="overlay"><div class="modal" id="modal"></div></div>
 
 <div id="start">
   <div class="cover">
-    <img src="img/cover.jpg" alt="Р’РёСЂС‚СѓР°Р»СЊРЅС‹Р№ РјСѓР·РµР№ В«РћРіРЅРµР±РѕСЂС†С‹В» РњР‘РћРЈ РЎРЎРЁ в„– 7">
+    <img src="img/cover.jpg" alt="Виртуальный музей «Огнеборцы» МБОУ ССШ № 7">
   </div>
   <div class="coverbar">
-    <button class="begin" id="beginBtn">Р’РѕР№С‚Рё РІ РјСѓР·РµР№</button>
-    <div class="keys"><b>в†‘ в†“</b> вЂ” РёРґС‚Рё В· <b>в†ђ в†’</b> вЂ” РїРѕРІРѕСЂРѕС‚ В· <b>E</b> вЂ” РёР·СѓС‡РёС‚СЊ СЌРєСЃРїРѕРЅР°С‚ В· РјС‹С€СЊ вЂ” РѕР±Р·РѕСЂ</div>
+    <button class="begin" id="beginBtn">Войти в музей</button>
+    <div class="keys"><b>↑ ↓</b> — идти · <b>← →</b> — поворот · <b>E</b> — изучить экспонат · мышь — обзор</div>
     <div class="loadnote" id="loadNote"></div>
   </div>
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxhvoxu6"></script>
+<script src="data.js?v=mxhwwckz"></script>
 <script>
 (function () {
   "use strict";
@@ -174,7 +174,7 @@
     visited: new Set([0])
   };
 
-  // РєРЅРѕРїРєР° РІС…РѕРґР° РґРѕР»Р¶РЅР° СЂР°Р±РѕС‚Р°С‚СЊ СЃСЂР°Р·Сѓ, РµС‰С‘ РґРѕ СЃР±РѕСЂРєРё 3D-СЃС†РµРЅС‹
+  // кнопка входа должна работать сразу, ещё до сборки 3D-сцены
   let ready = false;
   let beginRequested = false;
 
@@ -182,9 +182,9 @@
     if (!ready) {
       beginRequested = true;
       const b = document.getElementById("beginBtn");
-      if (b) { b.textContent = "Р—Р°РіСЂСѓР·РєР° РјСѓР·РµСЏвЂ¦"; b.disabled = true; }
+      if (b) { b.textContent = "Загрузка музея…"; b.disabled = true; }
       const n = document.getElementById("loadNote");
-      if (n) n.textContent = "РЎРѕР±РёСЂР°РµРј Р·Р°Р»С‹, СЌС‚Рѕ РЅРµСЃРєРѕР»СЊРєРѕ СЃРµРєСѓРЅРґ";
+      if (n) n.textContent = "Собираем залы, это несколько секунд";
       return;
     }
     const start = document.getElementById("start");
@@ -192,7 +192,7 @@
     paused = false;
     state.phase = "play";
     if (clock) clock.getDelta();
-    toast("Р”РѕР±СЂРѕ РїРѕР¶Р°Р»РѕРІР°С‚СЊ", "РњСѓР·РµР№ РѕС‚РєСЂС‹С‚ РґР»СЏ РїРѕСЃРµС‚РёС‚РµР»РµР№", 2600);
+    toast("Добро пожаловать", "Музей открыт для посетителей", 2600);
   }
 
   document.addEventListener("click", e => {
@@ -221,7 +221,7 @@
   let currentRoom = null;
   let doorInfo = null;
 
-  // ---------- СѓС‚РёР»РёС‚С‹ ----------
+  // ---------- утилиты ----------
   function el(id) { return document.getElementById(id); }
   function toast(t, s, ms) {
     const box = el("toast");
@@ -236,7 +236,7 @@
   }
   function writeJSON(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); return true; }
-    catch (e) { toast("РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ", "РҐСЂР°РЅРёР»РёС‰Рµ Р±СЂР°СѓР·РµСЂР° РїРµСЂРµРїРѕР»РЅРµРЅРѕ", 2600); return false; }
+    catch (e) { toast("Не удалось сохранить", "Хранилище браузера переполнено", 2600); return false; }
   }
 
   function baseExhibits() { return DATA.exhibits.map(e => Object.assign({}, e)); }
@@ -244,7 +244,7 @@
   function allExhibits() { return baseExhibits().concat(loadUserExhibits()); }
   function exhibitsOf(hallKey) { return state.exhibits.filter(e => e.hall === hallKey); }
 
-  // ---------- С‚РµРєСЃС‚СѓСЂС‹ ----------
+  // ---------- текстуры ----------
   const texCache = new Map();
   function photoTexture(file) {
     if (texCache.has(file)) return texCache.get(file);
@@ -329,7 +329,7 @@
     return t;
   }
 
-  // Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Р№ GIF РІРµС‡РЅРѕРіРѕ РѕРіРЅСЏ
+  // анимированный GIF вечного огня
   const FLAME_W = 220, FLAME_H = 249;
   let flameGif = null, flameCanvas = null, flameCtx = null, flameTex = null, flameTick = 0;
 
@@ -464,10 +464,10 @@
     ctx.textAlign = "center";
     ctx.fillStyle = "#e8c877";
     ctx.font = "bold 68px Georgia, serif";
-    ctx.fillText("РњРЈР—Р•Р™ РџРћР–РђР РќРћР“Рћ Р”Р•Р›Рђ", 512, 112);
+    ctx.fillText("МУЗЕЙ ПОЖАРНОГО ДЕЛА", 512, 112);
     ctx.fillStyle = "#cfdcf0";
     ctx.font = "30px Georgia, serif";
-    ctx.fillText("РњР‘РћРЈ РЎРЎРЁ в„– 7 В· РіРѕСЂРѕРґ РљР°РјС‹С€РёРЅ", 512, 172);
+    ctx.fillText("МБОУ ССШ № 7 · город Камышин", 512, 172);
     return new TH.CanvasTexture(c);
   }
 
@@ -525,7 +525,7 @@
     return t;
   }
 
-  // ---------- РіРµРѕРјРµС‚СЂРёСЏ ----------
+  // ---------- геометрия ----------
   const geo = {
     box: new TH.BoxGeometry(1, 1, 1),
     cyl: new TH.CylinderGeometry(1, 1, 1, 20),
@@ -550,8 +550,8 @@
     return mesh;
   }
 
-  // ---------- Р·Р°Р» ----------
-  // ---------- Р·Р°Р» СЃР»Р°РІС‹ ----------
+  // ---------- зал ----------
+  // ---------- зал славы ----------
   function buildHallOfFame(index) {
     const g = new TH.Group();
     const obs = [];
@@ -562,7 +562,7 @@
     const bronze = mat(0x6e5f3c, 0.38, 0.82);
     const stone = mat(0xd9d2c2, 0.7);
 
-    // РїРѕР» вЂ” СЃРІРµС‚Р»С‹Р№ РјСЂР°РјРѕСЂ
+    // пол — светлый мрамор
     const marble = makeMarbleTexture();
     marble.repeat.set(4, 6);
     const floor = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D),
@@ -576,7 +576,7 @@
     carpet.position.y = 0.012;
     g.add(carpet);
 
-    // РїРѕС‚РѕР»РѕРє Рё РєСѓРїРѕР»-РЅР°РІРµСЃ РЅР°Рґ РїРѕСЃС‚Р°РјРµРЅС‚РѕРј
+    // потолок и купол-навес над постаментом
     const ceil = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D), mat(0xdcd4c4, 0.95));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.y = WALL_H;
@@ -591,7 +591,7 @@
     domeRim.position.set(0, WALL_H - 2.0, -4);
     g.add(domeRim);
 
-    // СЃС‚РµРЅС‹: Р±РµР»С‹Рµ РїР°РЅРµР»Рё, Р·РѕР»РѕС‚С‹Рµ РїРёР»СЏСЃС‚СЂС‹, С‚С‘РјРЅРѕ-РєСЂР°СЃРЅС‹Р№ С†РѕРєРѕР»СЊ
+    // стены: белые панели, золотые пилястры, тёмно-красный цоколь
     const t = 0.4;
     box(ROOM_W, WALL_H, t, white, 0, WALL_H / 2, -ROOM_D / 2 + t / 2, g);
     box(ROOM_W, WALL_H, t, whiteSoft, 0, WALL_H / 2, ROOM_D / 2 - t / 2, g);
@@ -616,26 +616,26 @@
       box(0.22, WALL_H - 1.0, 0.34, gold, ROOM_W / 2 - 0.62, (WALL_H - 1.0) / 2 + 0.5, z, g);
     }
 
-    // РЅР°РґРїРёСЃСЊ РЅР° РґР°Р»СЊРЅРµР№ СЃС‚РµРЅРµ
+    // надпись на дальней стене
     const inscription = new TH.Mesh(new TH.PlaneGeometry(9.6, 2.06),
-      new TH.MeshStandardMaterial({ map: makeInscriptionTexture("РћРќР РЎР РђР–РђР›РРЎР¬ Р—Рђ Р РћР”РРќРЈ", "РїР°РјСЏС‚СЊ РІС‹РїСѓСЃРєРЅРёРєРѕРІ С€РєРѕР»С‹ в„– 7"), roughness: 0.85, emissive: 0x2a2418, emissiveIntensity: 0.25 }));
+      new TH.MeshStandardMaterial({ map: makeInscriptionTexture("ОНИ СРАЖАЛИСЬ ЗА РОДИНУ", "память выпускников школы № 7"), roughness: 0.85, emissive: 0x2a2418, emissiveIntensity: 0.25 }));
     inscription.position.set(0, 5.9, -ROOM_D / 2 + 0.63);
     g.add(inscription);
 
-    // РїРѕСЃС‚Р°РјРµРЅС‚
+    // постамент
     box(2.6, 0.3, 2.6, stone, 0, 0.15, -4, g);
     box(2.0, 1.5, 2.0, granite, 0, 1.05, -4, g);
     box(2.3, 0.16, 2.3, gold, 0, 1.9, -4, g);
     obs.push({ minX: -1.5, maxX: 1.5, minZ: -5.5, maxZ: -2.5 });
 
-    // РЅР°РґРїРёСЃСЊ РЅР° РїРѕСЃС‚Р°РјРµРЅС‚Рµ
+    // надпись на постаменте
     const pedestalText = new TH.Mesh(new TH.PlaneGeometry(1.55, 0.4),
-      new TH.MeshStandardMaterial({ map: makeGoldPlate("Р’Р•Р§РќРђРЇ РџРђРњРЇРўР¬"), roughness: 0.5, metalness: 0.4 }));
+      new TH.MeshStandardMaterial({ map: makeGoldPlate("ВЕЧНАЯ ПАМЯТЬ"), roughness: 0.5, metalness: 0.4 }));
     pedestalText.position.set(0, 1.22, -2.97);
 
     g.add(pedestalText);
 
-    // С„РёРіСѓСЂР° РЅР° РїРѕСЃС‚Р°РјРµРЅС‚Рµ вЂ” С„РѕС‚РѕСЃРєСѓР»СЊРїС‚СѓСЂР°, РїРѕРІС‘СЂРЅСѓС‚Р°СЏ Рє РїРѕСЃРµС‚РёС‚РµР»СЋ
+    // фигура на постаменте — фотоскульптура, повёрнутая к посетителю
     const statueMesh = new TH.Mesh(
       new TH.PlaneGeometry(2.4, 4.2),
       new TH.MeshBasicMaterial({
@@ -648,18 +648,18 @@
     statueMesh.position.set(0, 1.98 + 2.1 - 0.35, -4);
     g.add(statueMesh);
 
-    // РјСЏРіРєР°СЏ С‚РµРЅСЊ РїРѕРґ С„РёРіСѓСЂРѕР№
+    // мягкая тень под фигурой
     const shadow = new TH.Mesh(new TH.CircleGeometry(0.95, 32),
       new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(0, 1.985, -4);
     g.add(shadow);
-    // РІРµС‡РЅС‹Р№ РѕРіРѕРЅСЊ
+    // вечный огонь
     const flameBase = new TH.Group();
     flameBase.position.set(0, 0, -2.2);
     g.add(flameBase);
     cylObj(0.75, 0.2, granite, 0, 0.1, 0, flameBase, 24);
-    // Р¶РёРІРѕР№ РѕРіРѕРЅСЊ: Р°РЅРёРјРёСЂРѕРІР°РЅРЅС‹Р№ GIF РЅР° РїР»РѕСЃРєРѕСЃС‚Рё
+    // живой огонь: анимированный GIF на плоскости
     const flame = new TH.Mesh(new TH.PlaneGeometry(0.88, 1.0),
       new TH.MeshBasicMaterial({
         map: animFlameTexture(),
@@ -676,7 +676,7 @@
     flameBase.add(flameLight);
     obs.push({ minX: -1.1, maxX: 1.1, minZ: -2.8, maxZ: -0.6 });
 
-    // РіРёСЂР»СЏРЅРґР° РІРѕРєСЂСѓРі РїРѕСЃС‚Р°РјРµРЅС‚Р°
+    // гирлянда вокруг постамента
     const garland = new TH.Mesh(new TH.TorusGeometry(2.4, 0.22, 8, 40), mat(0x2f4a2c, 0.9));
     garland.rotation.x = Math.PI / 2;
     garland.position.set(0, 0.12, -4);
@@ -689,12 +689,12 @@
       g.add(fl);
     }
 
-    // РїР»РёС‚С‹ СЃ РёРјРµРЅР°РјРё РЅР° Р±РѕРєРѕРІС‹С… СЃС‚РµРЅР°С…
+    // плиты с именами на боковых стенах
     const names = [
-      ["РЎРџРР РРќ", "РќРёРєРѕР»Р°Р№ Р’Р»Р°РґРёРјРёСЂРѕРІРёС‡", "1990вЂ“2022"],
-      ["РҐР РРџРЈРќРљРћР’", "Р’РёС‚Р°Р»РёР№ Р”РµРЅРёСЃРѕРІРёС‡", "2000вЂ“2023"],
-      ["РљРРЇРЁРљРћ", "РР»СЊСЏ РђРЅС‚РѕРЅРѕРІРёС‡", "2004вЂ“2025"],
-      ["РљРђРЎРђРўРљРРќ", "РќРёРєРёС‚Р° РђР»РµРєСЃР°РЅРґСЂРѕРІРёС‡", "2005вЂ“2026"]
+      ["СПИРИН", "Николай Владимирович", "1990–2022"],
+      ["ХРИПУНКОВ", "Виталий Денисович", "2000–2023"],
+      ["КИЯШКО", "Илья Антонович", "2004–2025"],
+      ["КАСАТКИН", "Никита Александрович", "2005–2026"]
     ];
     names.forEach((n, i) => {
       const plate = new TH.Mesh(new TH.PlaneGeometry(1.1, 2.2),
@@ -705,7 +705,7 @@
       g.add(plate);
     });
 
-    // РІС‹С…РѕРґ РёР· РјСѓР·РµСЏ
+    // выход из музея
     const exitG = new TH.Group();
     exitG.position.set(-7.6, 0, -ROOM_D / 2 + 0.5);
     g.add(exitG);
@@ -716,11 +716,11 @@
     box(0.26, 3.9, 0.34, gold, 1.55, 1.95, 0.05, exitG);
     box(3.4, 0.26, 0.36, gold, 0, 3.98, 0.05, exitG);
     const exitSign = new TH.Mesh(new TH.PlaneGeometry(2.9, 0.7),
-      new TH.MeshStandardMaterial({ map: makeDoorSignTexture("Р’С‹С…РѕРґ", "СЃРїР°СЃРёР±Рѕ Р·Р° РІРёР·РёС‚"), roughness: 0.85, emissive: 0x2a2015, emissiveIntensity: 0.4 }));
+      new TH.MeshStandardMaterial({ map: makeDoorSignTexture("Выход", "спасибо за визит"), roughness: 0.85, emissive: 0x2a2015, emissiveIntensity: 0.4 }));
     exitSign.position.set(0, 4.55, 0.08);
     exitG.add(exitSign);
 
-    // СЃРІРµС‚
+    // свет
     g.add(new TH.HemisphereLight(0xfff6e2, 0x554433, 0.95));
     const key = new TH.PointLight(0xfff0d4, 70, 34, 2);
     key.position.set(0, 6.4, -3);
@@ -741,23 +741,23 @@
     return g;
   }
 
-  // ---------- РѕС„РѕСЂРјР»РµРЅРёРµ Р·Р°Р»Р° РІС‹РїСѓСЃРєРЅРёРєРѕРІ ----------
+  // ---------- оформление зала выпускников ----------
   function addGraduatesDecor(g, obs) {
     const white = mat(0xe9e0cc, 0.85);
     const gold = mat(0xc2a05a, 0.4, 0.6);
     const darkWood = mat(0x3b2a1a, 0.75);
     const frameGold = mat(0xb08b3e, 0.35, 0.65);
 
-    // РЅР°РґРїРёСЃСЊ РЅР° РґР°Р»СЊРЅРµР№ СЃС‚РµРЅРµ
+    // надпись на дальней стене
     const sign = new TH.Mesh(new TH.PlaneGeometry(8.8, 1.9),
       new TH.MeshStandardMaterial({
-        map: makeInscriptionTexture("Р’Р«РџРЈРЎРљРќРРљР РЁРљРћР›Р« в„– 7", "РёСЃС‚РѕСЂРёСЏ С€РєРѕР»С‹ СЃ 1985 РіРѕРґР°"),
+        map: makeInscriptionTexture("ВЫПУСКНИКИ ШКОЛЫ № 7", "история школы с 1985 года"),
         roughness: 0.85, emissive: 0x2a2418, emissiveIntensity: 0.2
       }));
     sign.position.set(0, 5.7, -ROOM_D / 2 + 0.63);
     g.add(sign);
 
-    // СЂР°РјС‹ СЃ С„РѕС‚РѕРіСЂР°С„РёСЏРјРё С€РєРѕР»СЊРЅРѕР№ Р¶РёР·РЅРё Сѓ РІС…РѕРґР°
+    // рамы с фотографиями школьной жизни у входа
     const photos = ["school-1.jpg", "school-2.jpg", "school-3.jpg", "school-4.jpg", "school-5.jpg", "school-6.jpg"];
     const zs = [12.4, 9.6, 6.8];
     photos.forEach((file, i) => {
@@ -775,7 +775,7 @@
       g.add(spot);
     });
 
-    // СЂР°СЃС‚РµРЅРёСЏ вЂ” С€РєРѕР»Р° СЌРєРѕР»РѕРіРёС‡РµСЃРєР°СЏ
+    // растения — школа экологическая
     for (const spot of [{ x: -8.6, z: 13.4 }, { x: 8.6, z: 13.4 }, { x: -9.2, z: -12.6 }]) {
       const pot = cylObj(0.42, 0.55, mat(0x8a5a3a, 0.85), spot.x, 0.28, spot.z, g, 16);
       const bush = new TH.Group();
@@ -790,7 +790,7 @@
       obs.push({ minX: spot.x - 0.55, maxX: spot.x + 0.55, minZ: spot.z - 0.55, maxZ: spot.z + 0.55 });
     }
 
-    // СЃРєР°РјРµР№РєРё РґР»СЏ РїРѕСЃРµС‚РёС‚РµР»РµР№
+    // скамейки для посетителей
     for (const spot of [{ x: -3.6, z: -12.2 }, { x: 3.6, z: -12.2 }]) {
       const bench = new TH.Group();
       bench.position.set(spot.x, 0, spot.z);
@@ -838,7 +838,7 @@
     const gold = mat(0xc2a05a, 0.4, 0.6);
     const paper = mat(0xf2e8d0, 0.9);
 
-    // РїР»РёРЅС‚СѓСЃ Рё РєР°СЂРЅРёР·
+    // плинтус и карниз
     box(ROOM_W, 0.9, t + 0.1, woodDark, 0, 0.45, -ROOM_D / 2 + t / 2 + 0.06, g);
     box(ROOM_W, 0.9, t + 0.1, woodDark, 0, 0.45, ROOM_D / 2 - t / 2 - 0.06, g);
     box(t + 0.1, 0.9, ROOM_D, woodDark, -ROOM_W / 2 + t / 2 + 0.06, 0.45, 0, g);
@@ -846,7 +846,7 @@
     box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, -ROOM_D / 2 + t / 2 + 0.1, g);
     box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, ROOM_D / 2 - t / 2 - 0.1, g);
 
-    // РІС‹РІРµСЃРєР° РјСѓР·РµСЏ РЅР°Рґ РІС…РѕРґРѕРј
+    // вывеска музея над входом
     if (hall.key === "hall") {
       const sign = new TH.Mesh(new TH.PlaneGeometry(8.4, 2.1),
         new TH.MeshStandardMaterial({ map: makeSignTexture(), roughness: 0.85, emissive: 0x223044, emissiveIntensity: 0.25 }));
@@ -858,7 +858,7 @@
       g.add(signLight);
     }
 
-    // РєРѕРІСЂРѕРІР°СЏ РґРѕСЂРѕР¶РєР°
+    // ковровая дорожка
     const carpet = new TH.Mesh(new TH.PlaneGeometry(7, ROOM_D - 7), mat(0x5a2a24, 0.95));
     carpet.rotation.x = -Math.PI / 2; carpet.position.y = 0.012;
     g.add(carpet);
@@ -866,7 +866,7 @@
     border.rotation.x = -Math.PI / 2; border.position.y = 0.006;
     g.add(border);
 
-    // Р±Р°Р»РєРё РїРѕС‚РѕР»РєР° Рё СЃРІРµС‚РёР»СЊРЅРёРєРё
+    // балки потолка и светильники
     for (let i = -2; i <= 2; i++) {
       box(ROOM_W, 0.24, 0.28, woodDark, 0, WALL_H - 0.18, i * 5.6, g);
     }
@@ -884,7 +884,7 @@
       lampG.add(bulb);
     }
 
-    // СЃРєР°РјРµР№РєРё Сѓ Р±РѕРєРѕРІС‹С… СЃС‚РµРЅ, С‡С‚РѕР±С‹ РЅРµ РїРµСЂРµРєСЂС‹РІР°С‚СЊ РїСЂРѕС…РѕРґ
+    // скамейки у боковых стен, чтобы не перекрывать проход
     for (const spot of [{ x: -3.9, z: -11.6 }, { x: 3.9, z: 12.1 }]) {
       const bench = new TH.Group();
       bench.position.set(spot.x, 0, spot.z);
@@ -895,7 +895,7 @@
       obs.push({ minX: spot.x - 1.3, maxX: spot.x + 1.3, minZ: spot.z - 0.5, maxZ: spot.z + 0.5 });
     }
 
-    // РѕР±С‰РёР№ СЃРІРµС‚ Р·Р°Р»Р°
+    // общий свет зала
     g.add(new TH.HemisphereLight(th.light, 0x2a2116, 0.72));
     const key = new TH.PointLight(0xffe4b8, 52, 32, 2);
     key.position.set(0, WALL_H - 2, 0);
@@ -904,7 +904,7 @@
     fill.position.set(0, 4.5, -ROOM_D / 2 + 3);
     g.add(fill);
 
-    // РґРІРµСЂСЊ РІ СЃР»РµРґСѓСЋС‰РёР№ Р·Р°Р»: РїСЂРѕС‘Рј, СЃРІРµС‚, РЅР°Р»РёС‡РЅРёРє Рё С‚Р°Р±Р»РёС‡РєР°
+    // дверь в следующий зал: проём, свет, наличник и табличка
     const doorG = new TH.Group();
     doorG.position.set(0, 0, -ROOM_D / 2 + 0.5);
     g.add(doorG);
@@ -919,24 +919,24 @@
     portal.position.set(0, 2.05, 0.03);
     doorG.add(portal);
 
-    // РЅР°Р»РёС‡РЅРёРє
+    // наличник
     box(0.3, 4.4, 0.4, gold, -1.65, 2.2, 0.06, doorG);
     box(0.3, 4.4, 0.4, gold, 1.65, 2.2, 0.06, doorG);
     box(3.9, 0.28, 0.42, gold, 0, 4.32, 0.06, doorG);
 
-    // С‚Р°Р±Р»РёС‡РєР° РЅР°Рґ РґРІРµСЂСЊСЋ
+    // табличка над дверью
     const signMesh = new TH.Mesh(new TH.PlaneGeometry(4.4, 1.05),
       new TH.MeshStandardMaterial({
-        map: makeDoorSignTexture(nextHall ? nextHall.title : "Р’С‹С…РѕРґ РёР· РјСѓР·РµСЏ", nextHall ? nextHall.subtitle : "РЎРїР°СЃРёР±Рѕ Р·Р° РІРёР·РёС‚"),
+        map: makeDoorSignTexture(nextHall ? nextHall.title : "Выход из музея", nextHall ? nextHall.subtitle : "Спасибо за визит"),
         roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.4
       }));
     signMesh.position.set(0, 4.95, 0.08);
     doorG.add(signMesh);
 
-    // РґСѓР±Р»РёСЂСѓСЋС‰Р°СЏ С‚Р°Р±Р»РёС‡РєР° СЃР±РѕРєСѓ РѕС‚ РїСЂРѕС‘РјР° вЂ” РµС‘ РІРёРґРЅРѕ, РґР°Р¶Рµ РµСЃР»Рё РІРµСЂС… Р·Р°РєСЂС‹С‚ РїР°РЅРµР»СЊСЋ
+    // дублирующая табличка сбоку от проёма — её видно, даже если верх закрыт панелью
     const plaque = new TH.Mesh(new TH.PlaneGeometry(2.5, 0.68),
       new TH.MeshStandardMaterial({
-        map: makeDoorSignTexture(nextHall ? "в†’ " + nextHall.title : "Р’С‹С…РѕРґ", nextHall ? "СЃР»РµРґСѓСЋС‰РёР№ Р·Р°Р»" : ""),
+        map: makeDoorSignTexture(nextHall ? "→ " + nextHall.title : "Выход", nextHall ? "следующий зал" : ""),
         roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.35
       }));
     plaque.position.set(3.15, 2.7, 0.12);
@@ -945,7 +945,7 @@
     plaqueLight.position.set(3.15, 3.2, 1.0);
     doorG.add(plaqueLight);
 
-    // РїРѕРґСЃРІРµС‚РєР° РІС…РѕРґР° Рё РґРѕСЂРѕР¶РєР° РЅР° РїРѕР»Сѓ
+    // подсветка входа и дорожка на полу
     const doorLight = new TH.PointLight(0xffd9a0, 18, 14, 2);
     doorLight.position.set(0, 3.2, 2.0);
     doorG.add(doorLight);
@@ -964,7 +964,7 @@
     return g;
   }
 
-  // ---------- СЃС‚РµРЅРґ ----------
+  // ---------- стенд ----------
   function makeStand(exhibit, x, z, faceYaw) {
     const g = new TH.Group();
     g.position.set(x, 0, z);
@@ -972,14 +972,14 @@
     const gold = mat(0xc2a05a, 0.4, 0.55);
     const wood = mat(0x3b2a1a, 0.75);
 
-    // РєР°СЂРєР°СЃ
+    // каркас
     box(3.0, 0.12, 0.16, wood, 0, 0.06, 0, g);
     box(0.16, 3.4, 0.16, wood, -1.42, 1.7, 0, g);
     box(0.16, 3.4, 0.16, wood, 1.42, 1.7, 0, g);
     box(3.0, 0.14, 0.18, gold, 0, 3.44, 0, g);
     box(3.0, 0.12, 0.18, wood, 0, 1.28, 0, g);
 
-    // С„РѕС‚РѕРіСЂР°С„РёСЏ
+    // фотография
     const file = (exhibit.photos && exhibit.photos[0]) || null;
     const ph = new TH.Mesh(new TH.PlaneGeometry(2.6, 1.85),
       new TH.MeshStandardMaterial({
@@ -990,13 +990,13 @@
     ph.position.set(0, 2.32, 0.03);
     g.add(ph);
 
-    // С‚Р°Р±Р»РёС‡РєР°
+    // табличка
     const plate = new TH.Mesh(new TH.PlaneGeometry(2.55, 0.48),
       new TH.MeshStandardMaterial({ map: makeCaptionTexture(exhibit.title), roughness: 0.9 }));
     plate.position.set(0, 0.98, 0.04);
     g.add(plate);
 
-    // РїРѕРґСЃРІРµС‚РєР° СЃС‚РµРЅРґР°
+    // подсветка стенда
     const lamp = new TH.PointLight(0xffe0b0, 6.5, 6, 2);
     lamp.position.set(0, 3.6, 1.1);
     g.add(lamp);
@@ -1009,7 +1009,7 @@
     return g;
   }
 
-  // ---------- РєСЂСѓРіРѕРІР°СЏ РїР°РЅРѕСЂР°РјР° В«РҐСЂРѕРЅРёРєР° РїРѕР¶Р°СЂРЅРѕР№ РѕС…СЂР°РЅС‹В» ----------
+  // ---------- круговая панорама «Хроника пожарной охраны» ----------
   const eraTexCache = new Map();
 
   function makeEraPhotoTexture(file) {
@@ -1237,7 +1237,7 @@
     const list = DATA.exhibits.filter(e => e.circle && e.hall === hallKey);
     const n = list.length;
 
-    // Р±Р°СЂР°Р±Р°РЅ РІ С†РµРЅС‚СЂРµ
+    // барабан в центре
     const drum = new TH.Mesh(new TH.CylinderGeometry(3.4, 3.45, 3.2, 48), mat(0x2a1c10, 0.85));
     drum.position.set(cx, 1.6, cz);
     drum.receiveShadow = true;
@@ -1247,7 +1247,7 @@
     ring.position.set(cx, 3.2, cz);
     g.add(ring);
 
-    // РєСЂСѓРіР»С‹Р№ РїРѕРґРёСѓРј РЅР° РїРѕР»Сѓ
+    // круглый подиум на полу
     const podium = new TH.Mesh(new TH.CircleGeometry(5.0, 56), mat(0x5a2a24, 0.95));
     podium.rotation.x = -Math.PI / 2;
     podium.position.set(cx, 0.014, cz);
@@ -1262,7 +1262,7 @@
       standMeshes.push(p);
     }
 
-    // РІС‹РІРµСЃРєР° РЅР°Рґ РІС…РѕРґРЅРѕР№ РїР°РЅРµР»СЊСЋ
+    // вывеска над входной панелью
     const banner = new TH.Mesh(new TH.PlaneGeometry(2.9, 0.45),
       new TH.MeshStandardMaterial({ map: makeChronicleBanner(bannerText), roughness: 0.8, emissive: 0x1a1206, emissiveIntensity: 0.5 }));
     banner.position.set(cx, 3.5, cz + R + 0.12);
@@ -1271,7 +1271,7 @@
     bannerLight.position.set(cx, 3.9, cz + R + 1.1);
     g.add(bannerLight);
 
-    // РїРѕРґСЃРІРµС‚РєР° РїР°РЅРѕСЂР°РјС‹
+    // подсветка панорамы
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.4;
       const lamp = new TH.PointLight(0xffe6bc, 7, 8, 2);
@@ -1295,7 +1295,7 @@
     box(0.18, 0.9, 0.18, wood, 0.6, 0.45, -0.35, g);
     box(0.18, 0.9, 0.18, wood, -0.6, 0.45, 0.35, g);
     box(0.18, 0.9, 0.18, wood, 0.6, 0.45, 0.35, g);
-    // РєРЅРёРіР°
+    // книга
     box(1.1, 0.06, 0.72, mat(0x6b1f1f, 0.8), 0, 1.03, 0, g);
     box(0.5, 0.03, 0.66, mat(0xf2e8d0, 0.9), -0.27, 1.06, 0, g).rotation.z = 0.04;
     box(0.5, 0.03, 0.66, mat(0xf2e8d0, 0.9), 0.27, 1.06, 0, g).rotation.z = -0.04;
@@ -1310,7 +1310,7 @@
     return g;
   }
 
-  // ---------- РїРѕСЃРµС‚РёС‚РµР»СЊ ----------
+  // ---------- посетитель ----------
   function buildVisitor() {
     const g = new TH.Group();
     const coat = mat(0x3a4a5c, 0.85);
@@ -1357,7 +1357,7 @@
     return g;
   }
 
-  // ---------- СЃР±РѕСЂРєР° Р·Р°Р»Р° ----------
+  // ---------- сборка зала ----------
   function layoutStands(index) {
     standMeshes.forEach(s => s.parent && s.parent.remove(s));
     standMeshes = [];
@@ -1365,7 +1365,7 @@
     const hall = DATA.halls[index];
     const list = exhibitsOf(hall.key).filter(e => !e.circle);
 
-    // СЃС‚РµРЅРґС‹ СЃС‚РѕСЏС‚ СЂСЏРґР°РјРё Р±Р»РёР¶Рµ Рє РїСЂРѕС…РѕРґСѓ, С‡С‚РѕР±С‹ РёС… Р±С‹Р»Рѕ РІРёРґРЅРѕ РѕС‚ РІС…РѕРґР°
+    // стенды стоят рядами ближе к проходу, чтобы их было видно от входа
     const slots = [
       { x: -6.6, z: -9.2, yaw: Math.PI / 2 },
       { x: 6.6, z: -9.2, yaw: -Math.PI / 2 },
@@ -1382,11 +1382,11 @@
     list.forEach((ex, i) => {
       let slot, scale = 1;
       if (hall.key === "hall") {
-        // РІРµСЃС‚РёР±СЋР»СЊ: РІРѕСЃРµРјСЊ РѕР±Р»РѕР¶РµРє Р·Р°Р»РѕРІ РІ СЂСЏРґ РЅР° СЃС‚РµРЅРµ Сѓ РІС…РѕРґР°
+        // вестибюль: восемь обложек залов в ряд на стене у входа
         slot = { x: -8.4 + (i % 8) * 2.4, z: 14.1, yaw: Math.PI };
         scale = 0.74;
       } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war" || hall.key === "cadets") {
-        // Р·Р°Р»С‹ СЃ РїР°РЅРѕСЂР°РјРѕР№: СЃС‚РµРЅРґС‹ Сѓ Р±РѕРєРѕРІС‹С… СЃС‚РµРЅ, С†РµРЅС‚СЂ Р·Р°РЅРёРјР°РµС‚ СЂРѕС‚РѕРЅРґР°
+        // залы с панорамой: стенды у боковых стен, центр занимает ротонда
         const spots = [
           { x: -8.2, z: -9.6, yaw: Math.PI / 2 },
           { x: 8.2, z: -9.6, yaw: -Math.PI / 2 },
@@ -1395,7 +1395,7 @@
         ];
         slot = spots[i % spots.length];
       } else if (hall.key === "memory") {
-        // Р·Р°Р» СЃР»Р°РІС‹: РїРѕСЂС‚СЂРµС‚С‹ РїРѕ СЃС‚РѕСЂРѕРЅР°Рј РѕС‚ РїРѕСЃС‚Р°РјРµРЅС‚Р°, Р»РёС†РѕРј РєРѕ РІС…РѕРґСѓ
+        // зал славы: портреты по сторонам от постамента, лицом ко входу
         const spots = [
           { x: -5.4, z: -8.0, yaw: 0.15 },
           { x: 5.4, z: -8.0, yaw: -0.15 },
@@ -1417,13 +1417,13 @@
       });
     });
 
-    if (hall.key === "history") layoutPanorama("history", "РҐР РћРќРРљРђ РџРћР–РђР РќРћР™ РћРҐР РђРќР« В· 1434вЂ“2011");
-    if (hall.key === "technique") layoutPanorama("technique", "РРЎРўРћР РРЇ РџРћР–РђР РќРћР™ РўР•РҐРќРРљР В· 1829вЂ“1998");
-    if (hall.key === "war") layoutPanorama("war", "РџРћР–РђР РќР«Р• Р’ Р“РћР”Р« Р’РћР™РќР« В· 1941вЂ“1945");
-    if (hall.key === "cadets") layoutPanorama("cadets", "РљРђР”Р•РўР« РЁРљРћР›Р« в„– 7 В· 2002 вЂ” РќРђРЁР Р”РќР");
+    if (hall.key === "history") layoutPanorama("history", "ХРОНИКА ПОЖАРНОЙ ОХРАНЫ · 1434–2011");
+    if (hall.key === "technique") layoutPanorama("technique", "ИСТОРИЯ ПОЖАРНОЙ ТЕХНИКИ · 1829–1998");
+    if (hall.key === "war") layoutPanorama("war", "ПОЖАРНЫЕ В ГОДЫ ВОЙНЫ · 1941–1945");
+    if (hall.key === "cadets") layoutPanorama("cadets", "КАДЕТЫ ШКОЛЫ № 7 · 2002 — НАШИ ДНИ");
   }
 
-  // ---------- СЃС‚РµРЅР° С„РѕС‚РѕРіСЂР°С„РёР№ ----------
+  // ---------- стена фотографий ----------
   const WALL_PHOTOS = [
     "img-005.jpg", "img-006.jpg", "img-007.jpg", "img-008.jpg",
     "img-009.jpg", "img-010.jpg", "img-011.jpg", "img-014.jpg",
@@ -1454,7 +1454,7 @@
       g.add(pic);
     });
 
-    // РІРµСЂС…РЅСЏСЏ РїРѕРґСЃРІРµС‚РєР°
+    // верхняя подсветка
     for (let i = 0; i < 3; i++) {
       const lamp = new TH.PointLight(0xffe6bc, 7, 9, 2);
       lamp.position.set(-6 + i * 6, 5.6, 0.8);
@@ -1464,14 +1464,16 @@
     return g;
   }
 
-  function mountHall(index) {`n    stopAmbient();`n    if (currentRoom) scene.remove(currentRoom);
+  function mountHall(index) {
+    stopAmbient();
+    if (currentRoom) scene.remove(currentRoom);
     state.hall = index;
     currentRoom = buildHall(index);
     scene.add(currentRoom);
     obstacles = currentRoom.userData.obstacles.slice();
     layoutStands(index);
 
-    // РєРЅРёРіР° РѕС‚Р·С‹РІРѕРІ вЂ” С‚РѕР»СЊРєРѕ РІ РІРµСЃС‚РёР±СЋР»Рµ
+    // книга отзывов — только в вестибюле
     if (DATA.halls[index].key === "hall") {
       const k = makeKiosk();
       scene.add(k);
@@ -1511,7 +1513,7 @@
     refreshAmbient();
   }
 
-  // ---------- С„РѕРЅРѕРІР°СЏ РјСѓР·С‹РєР° Р·Р°Р»Р° ----------
+  // ---------- фоновая музыка зала ----------
   const AUDIO_TRAUMEREI = "audio/traumerei.mp3";
   const AMBIENT = {
     memory: { src: AUDIO_TRAUMEREI, volume: 0.2, title: "Schumann - Traumerei (Kinderszenen op.15 no.7), piano. Public domain, Musopen" }
@@ -1554,11 +1556,10 @@
 
   function paintSoundButton() {
     const btn = soundButton();
-    const btn = soundButton();
     if (!btn) return;
     btn.style.display = "";
     const playing = ambientPlaying();
-    btn.textContent = ambientWanted ? "♪ Звук: выкл" : "♪ Звук: вкл";
+    btn.textContent = ambientWanted ? "Звук: выкл" : "Звук: вкл";
     btn.title = ambientConf(DATA.halls[state.hall].key) ? (ambientConf(DATA.halls[state.hall].key).title) : "Фоновая музыка зала (в этом зале не звучит)";
     btn.setAttribute("aria-pressed", playing ? "true" : "false");
   }
@@ -1608,13 +1609,13 @@
     paintSoundButton();
   }
 
-  // РїРµСЂРІРѕРµ РєР°СЃР°РЅРёРµ РІ Р·Р°Р»Рµ РІРєР»СЋС‡Р°РµС‚ РјСѓР·С‹РєСѓ, РµСЃР»Рё Р±СЂР°СѓР·РµСЂ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°Р» Р°РІС‚РѕР·Р°РїСѓСЃРє
+  // первое касание в зале включает музыку, если браузер заблокировал автозапуск
   window.addEventListener("pointerdown", function () {
     const conf = ambientConf(DATA.halls[state.hall].key);
     if (!ambientWanted) return;
     if (!ambientPlaying()) tryPlayAmbient();
   }, true);
-  // ---------- РІР·Р°РёРјРѕРґРµР№СЃС‚РІРёРµ ----------
+  // ---------- взаимодействие ----------
   function nearestTarget() {
     let best = null, bestD = 2.6;
     standMeshes.forEach(s => {
@@ -1640,7 +1641,7 @@
     if (ex) openExhibit(ex);
   }
 
-  // ---------- РјРѕРґР°Р»СЊРЅС‹Рµ РѕРєРЅР° ----------
+  // ---------- модальные окна ----------
   function showModal(html) {
     el("modal").innerHTML = html;
     el("overlay").classList.add("show");
@@ -1657,20 +1658,20 @@
     let idx = 0;
     const shot = photos.length
       ? '<div class="photoWrap"><img id="exPhoto" src="' + DATA.images[photos[0]] + '" alt=""><div class="photoNav">' +
-        (photos.length > 1 ? '<button id="prevPhoto">вЂ№</button><button id="nextPhoto">вЂє</button>' : '<span></span><span></span>') +
+        (photos.length > 1 ? '<button id="prevPhoto">‹</button><button id="nextPhoto">›</button>' : '<span></span><span></span>') +
         '</div></div>' +
         (photos.length > 1 ? '<div class="thumbs">' + photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") + '</div>' : "")
       : "";
 
     showModal(
-      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "РСЃС‚РѕСЂРёСЏ РїРѕР¶Р°СЂРЅРѕР№ С‚РµС…РЅРёРєРё В· " : ex.hall === "war" ? "РџРѕР¶Р°СЂРЅС‹Рµ РІ РіРѕРґС‹ РІРѕР№РЅС‹ В· " : ex.hall === "cadets" ? "РљР°РґРµС‚С‹ С€РєРѕР»С‹ в„– 7 В· " : "РҐСЂРѕРЅРёРєР° РїРѕР¶Р°СЂРЅРѕР№ РѕС…СЂР°РЅС‹ В· ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Р­РєСЃРїРѕРЅР°С‚ РјСѓР·РµСЏ" : ex.hall === "memory" ? "Р—Р°Р» РїР°РјСЏС‚Рё" : ex.hall === "graduates" ? "Р—Р°Р» РІС‹РїСѓСЃРєРЅРёРєРѕРІ" : "Р­РєСЃРїРѕР·РёС†РёСЏ") + '</div>' +
+      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники · " : ex.hall === "war" ? "Пожарные в годы войны · " : ex.hall === "cadets" ? "Кадеты школы № 7 · " : "Хроника пожарной охраны · ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал выпускников" : "Экспозиция") + '</div>' +
       '<h2>' + esc(ex.title) + '</h2>' +
       (ex.kind === "era" ? "" : '<div class="subtitle">' + esc(ex.subtitle || "") + '</div>') +
       shot +
       (ex.credit ? '<div class="credit">' + esc(ex.credit) + '</div>' : "") +
       '<div class="text">' + esc(ex.text || "") + '</div>' +
-      '<div class="actions"><button class="act" id="btnCloseEx">Р’РµСЂРЅСѓС‚СЊСЃСЏ РІ Р·Р°Р»</button>' +
-      (ex.userAdded ? '<button class="act danger" id="btnDeleteEx">РЈРґР°Р»РёС‚СЊ РёР· РєРѕР»Р»РµРєС†РёРё</button>' : "") +
+      '<div class="actions"><button class="act" id="btnCloseEx">Вернуться в зал</button>' +
+      (ex.userAdded ? '<button class="act danger" id="btnDeleteEx">Удалить из коллекции</button>' : "") +
       '</div>'
     );
 
@@ -1686,13 +1687,13 @@
     });
     el("btnCloseEx").onclick = closeModal;
     if (el("btnDeleteEx")) el("btnDeleteEx").onclick = () => {
-      if (!confirm("РЈРґР°Р»РёС‚СЊ СЌРєСЃРїРѕРЅР°С‚ В«" + ex.title + "В» РёР· РєРѕР»Р»РµРєС†РёРё?")) return;
+      if (!confirm("Удалить экспонат «" + ex.title + "» из коллекции?")) return;
       const list = loadUserExhibits().filter(e => e.id !== ex.id);
       writeJSON(STORAGE_EXTRA, list);
       state.exhibits = allExhibits();
       closeModal();
       mountHall(state.hall);
-      toast("Р­РєСЃРїРѕРЅР°С‚ СѓРґР°Р»С‘РЅ", "", 1600);
+      toast("Экспонат удалён", "", 1600);
     };
   }
 
@@ -1700,22 +1701,22 @@
     return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  // ---------- РєРЅРёРіР° РѕС‚Р·С‹РІРѕРІ ----------
+  // ---------- книга отзывов ----------
   function guestEntries() { return readJSON(STORAGE_GUEST, []); }
 
   function openGalleryWall() {
     const photos = WALL_PHOTOS.filter(f => DATA.images[f]);
     showModal(
-      '<div class="cap">Р—Р°Р» VI В· РЎС‚РµРЅС‹ РїР°РјСЏС‚Рё</div>' +
-      '<h2>Р¤РѕС‚РѕРіСЂР°С„РёРё РёР· С„РѕРЅРґРѕРІ РјСѓР·РµСЏ</h2>' +
-      '<div class="subtitle">РЎС‚РµРЅРґС‹ СЃРѕР±СЂР°РЅС‹ РёР· С„РѕС‚РѕРіСЂР°С„РёР№ РјСѓР·РµСЏ: РёСЃС‚РѕСЂРёС‡РµСЃРєРёРµ РєР°РґСЂС‹, С‚РµС…РЅРёРєР° Рё Р»СЋРґРё СЃР»СѓР¶Р±С‹</div>' +
+      '<div class="cap">Зал VI · Стены памяти</div>' +
+      '<h2>Фотографии из фондов музея</h2>' +
+      '<div class="subtitle">Стенды собраны из фотографий музея: исторические кадры, техника и люди службы</div>' +
       '<div class="photoWrap"><img id="gwMain" src="' + (DATA.images[photos[0]] || "") + '" alt=""></div>' +
       '<div class="thumbs" id="gwThumbs">' +
       photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") +
       '</div>' +
-      '<div class="text">Р’СЃРµРіРѕ РЅР° СЃС‚РµРЅРµ ' + photos.length + ' С„РѕС‚РѕРіСЂР°С„РёР№. РќР°Р¶РјРёС‚Рµ РЅР° СЃРЅРёРјРѕРє, С‡С‚РѕР±С‹ СЂР°СЃСЃРјРѕС‚СЂРµС‚СЊ РµРіРѕ РєСЂСѓРїРЅРµРµ.\n\n' +
-      'РЎС‚РµРЅСѓ РїРѕРїРѕР»РЅСЏСЋС‚ СЃРѕС‚СЂСѓРґРЅРёРєРё РјСѓР·РµСЏ: РЅРѕРІС‹Рµ С„РѕС‚РѕРіСЂР°С„РёРё РёР· С„РѕРЅРґРѕРІ РґРѕР±Р°РІР»СЏСЋС‚СЃСЏ РІ СЌРєСЃРїРѕР·РёС†РёСЋ РїСЂРё РѕР±РЅРѕРІР»РµРЅРёРё.' + '</div>' +
-      '<div class="actions"><button class="act" id="gwClose">Р’РµСЂРЅСѓС‚СЊСЃСЏ РІ Р·Р°Р»</button></div>'
+      '<div class="text">Всего на стене ' + photos.length + ' фотографий. Нажмите на снимок, чтобы рассмотреть его крупнее.\n\n' +
+      'Стену пополняют сотрудники музея: новые фотографии из фондов добавляются в экспозицию при обновлении.' + '</div>' +
+      '<div class="actions"><button class="act" id="gwClose">Вернуться в зал</button></div>'
     );
     const main = el("gwMain");
     document.querySelectorAll("#gwThumbs img").forEach(im => {
@@ -1731,40 +1732,40 @@
     const list = guestEntries();
     const rows = list.length
       ? list.slice().reverse().map(e =>
-          '<div class="gb-item"><div class="head">' + esc(e.name) + (e.from ? " В· " + esc(e.from) : "") +
-          " В· " + esc(e.date) + '</div><div class="body">' + esc(e.text) + '</div></div>').join("")
-      : '<div class="gb-empty">РџРѕРєР° Р·Р°РїРёСЃРµР№ РЅРµС‚. РЎС‚Р°РЅСЊС‚Рµ РїРµСЂРІС‹Рј РїРѕСЃРµС‚РёС‚РµР»РµРј, РѕСЃС‚Р°РІРёРІС€РёРј РѕС‚Р·С‹РІ.</div>';
+          '<div class="gb-item"><div class="head">' + esc(e.name) + (e.from ? " · " + esc(e.from) : "") +
+          " · " + esc(e.date) + '</div><div class="body">' + esc(e.text) + '</div></div>').join("")
+      : '<div class="gb-empty">Пока записей нет. Станьте первым посетителем, оставившим отзыв.</div>';
 
     showModal(
-      '<div class="cap">Р’РµСЃС‚РёР±СЋР»СЊ РјСѓР·РµСЏ</div>' +
-      '<h2>РљРЅРёРіР° РѕС‚Р·С‹РІРѕРІ</h2>' +
-      '<div class="subtitle">Р—Р°РїРёСЃРё РїРѕСЃРµС‚РёС‚РµР»РµР№</div>' +
+      '<div class="cap">Вестибюль музея</div>' +
+      '<h2>Книга отзывов</h2>' +
+      '<div class="subtitle">Записи посетителей</div>' +
       '<div class="gb-list">' + rows + '</div>' +
-      '<div class="field"><label>Р’Р°С€Рµ РёРјСЏ</label><input id="gbName" maxlength="60" placeholder="РРјСЏ Рё С„Р°РјРёР»РёСЏ"></div>' +
-      '<div class="field"><label>РљР»Р°СЃСЃ, С€РєРѕР»Р° РёР»Рё РіРѕСЂРѕРґ</label><input id="gbFrom" maxlength="80" placeholder="РќР°РїСЂРёРјРµСЂ, 9 В«РђВ», РЎРЎРЁ в„– 7"></div>' +
-      '<div class="field"><label>РћС‚Р·С‹РІ</label><textarea id="gbText" maxlength="600" placeholder="Р§С‚Рѕ Р·Р°РїРѕРјРЅРёР»РѕСЃСЊ РІ РјСѓР·РµРµ"></textarea></div>' +
-      '<div class="actions"><button class="act" id="gbSend">РћСЃС‚Р°РІРёС‚СЊ Р·Р°РїРёСЃСЊ</button>' +
-      '<button class="act ghost" id="gbExport">РЎРєР°С‡Р°С‚СЊ РєРЅРёРіСѓ</button>' +
-      '<button class="act ghost" id="gbClose">Р’РµСЂРЅСѓС‚СЊСЃСЏ РІ Р·Р°Р»</button></div>'
+      '<div class="field"><label>Ваше имя</label><input id="gbName" maxlength="60" placeholder="Имя и фамилия"></div>' +
+      '<div class="field"><label>Класс, школа или город</label><input id="gbFrom" maxlength="80" placeholder="Например, 9 «А», ССШ № 7"></div>' +
+      '<div class="field"><label>Отзыв</label><textarea id="gbText" maxlength="600" placeholder="Что запомнилось в музее"></textarea></div>' +
+      '<div class="actions"><button class="act" id="gbSend">Оставить запись</button>' +
+      '<button class="act ghost" id="gbExport">Скачать книгу</button>' +
+      '<button class="act ghost" id="gbClose">Вернуться в зал</button></div>'
     );
 
     el("gbSend").onclick = () => {
       const name = el("gbName").value.trim();
       const from = el("gbFrom").value.trim();
       const text = el("gbText").value.trim();
-      if (!name || !text) { toast("Р—Р°РїРѕР»РЅРёС‚Рµ РёРјСЏ Рё РѕС‚Р·С‹РІ", "", 1800); return; }
+      if (!name || !text) { toast("Заполните имя и отзыв", "", 1800); return; }
       const now = new Date();
       const date = now.toLocaleDateString("ru-RU") + " " + now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
       const entries = guestEntries();
       entries.push({ name, from, text, date });
       if (writeJSON(STORAGE_GUEST, entries)) {
-        toast("РЎРїР°СЃРёР±Рѕ!", "Р—Р°РїРёСЃСЊ РґРѕР±Р°РІР»РµРЅР° РІ РєРЅРёРіСѓ РѕС‚Р·С‹РІРѕРІ", 2200);
+        toast("Спасибо!", "Запись добавлена в книгу отзывов", 2200);
         openGuestBook();
       }
     };
     el("gbExport").onclick = () => {
       const entries = guestEntries();
-      const content = "РљРЅРёРіР° РѕС‚Р·С‹РІРѕРІ РІРёСЂС‚СѓР°Р»СЊРЅРѕРіРѕ РјСѓР·РµСЏ РїРѕР¶Р°СЂРЅРѕРіРѕ РґРµР»Р°\nРњР‘РћРЈ РЎРЎРЁ в„– 7, Рі. РљР°РјС‹С€РёРЅ\n\n" +
+      const content = "Книга отзывов виртуального музея пожарного дела\nМБОУ ССШ № 7, г. Камышин\n\n" +
         entries.map(e => `[${e.date}] ${e.name}${e.from ? ", " + e.from : ""}\n${e.text}\n`).join("\n");
       download("kniga-otzyvov-muzeya.txt", content);
     };
@@ -1780,21 +1781,21 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
 
-  // ---------- РїРѕРїРѕР»РЅРµРЅРёРµ РєРѕР»Р»РµРєС†РёРё ----------
+  // ---------- пополнение коллекции ----------
   function openHelp() {
     showModal(
-      '<div class="cap">РџРѕРјРѕС‰СЊ</div><h2>РљР°Рє РѕСЃРјР°С‚СЂРёРІР°С‚СЊ РјСѓР·РµР№</h2>' +
+      '<div class="cap">Помощь</div><h2>Как осматривать музей</h2>' +
       '<div class="text">' +
-      "РњС‹С€СЊСЋ: С‰С‘Р»РєРЅРёС‚Рµ РїРѕ РїРѕР»Сѓ вЂ” РїРѕСЏРІРёС‚СЃСЏ СЃРІРµС‚СЏС‰Р°СЏСЃСЏ РјРµС‚РєР°, РІС‚РѕСЂРѕР№ С‰РµР»С‡РѕРє РїРµСЂРµРЅРµСЃС‘С‚ РІР°СЃ РІ СЌС‚Сѓ С‚РѕС‡РєСѓ. Р©РµР»С‡РѕРє РїРѕ СЃС‚РµРЅРґСѓ СЃСЂР°Р·Сѓ РїРѕРґРІРѕРґРёС‚ Рє РЅРµРјСѓ Рё РѕС‚РєСЂС‹РІР°РµС‚ РєР°СЂС‚РѕС‡РєСѓ СЌРєСЃРїРѕРЅР°С‚Р°. РњС‹С€СЊ СЃ Р·Р°Р¶Р°С‚РѕР№ РєРЅРѕРїРєРѕР№ вЂ” РїРѕРІРѕСЂРѕС‚ РєР°РјРµСЂС‹, РєРѕР»РµСЃРѕ вЂ” РїСЂРёР±Р»РёР¶РµРЅРёРµ.\n\n" +
-      "РџРѕРґРѕР№РґРёС‚Рµ Рє СЃС‚РµРЅРґСѓ СЃ РїРѕРґСЃРІРµС‚РєРѕР№: РІРЅРёР·Сѓ РїРѕСЏРІРёС‚СЃСЏ РїРѕРґСЃРєР°Р·РєР°, РЅР°Р¶РјРёС‚Рµ E вЂ” РѕС‚РєСЂРѕРµС‚СЃСЏ РєР°СЂС‚РѕС‡РєР° СЌРєСЃРїРѕРЅР°С‚Р° СЃ С„РѕС‚РѕРіСЂР°С„РёСЏРјРё Рё РѕРїРёСЃР°РЅРёРµРј.\n\n" +
-      "Р’РµСЃС‚РёР±СЋР»СЊ: Сѓ С‚СѓРјР±С‹ СЃ РєРЅРёРіРѕР№ РјРѕР¶РЅРѕ РѕСЃС‚Р°РІРёС‚СЊ РѕС‚Р·С‹РІ Рё СЃРєР°С‡Р°С‚СЊ РєРЅРёРіСѓ РѕС‚Р·С‹РІРѕРІ.\n\n" +
-      "Р”РІРµСЂСЊ РІ РєРѕРЅС†Рµ Р·Р°Р»Р° РІРµРґС‘С‚ РІ СЃР»РµРґСѓСЋС‰РёР№ Р·Р°Р». РЎР»РµРІР° РјРѕР¶РЅРѕ РІРµСЂРЅСѓС‚СЊСЃСЏ РІ СѓР¶Рµ РѕС‚РєСЂС‹С‚С‹Рµ Р·Р°Р»С‹." +
-      '</div><div class="actions"><button class="act" id="helpClose">РџРѕРЅСЏС‚РЅРѕ</button></div>'
+      "Мышью: щёлкните по полу — появится светящаяся метка, второй щелчок перенесёт вас в эту точку. Щелчок по стенду сразу подводит к нему и открывает карточку экспоната. Мышь с зажатой кнопкой — поворот камеры, колесо — приближение.\n\n" +
+      "Подойдите к стенду с подсветкой: внизу появится подсказка, нажмите E — откроется карточка экспоната с фотографиями и описанием.\n\n" +
+      "Вестибюль: у тумбы с книгой можно оставить отзыв и скачать книгу отзывов.\n\n" +
+      "Дверь в конце зала ведёт в следующий зал. Слева можно вернуться в уже открытые залы." +
+      '</div><div class="actions"><button class="act" id="helpClose">Понятно</button></div>'
     );
     el("helpClose").onclick = closeModal;
   }
 
-  // ---------- РґРІРёР¶РµРЅРёРµ ----------
+  // ---------- движение ----------
   function collide(nx, nz) {
     const halfW = ROOM_W / 2 - 0.9, halfD = ROOM_D / 2 - 0.9;
     nx = Math.max(-halfW, Math.min(halfW, nx));
@@ -1837,7 +1838,7 @@
 
   function step(dt) {
     if (state.phase !== "play") return;
-    // РїРµСЂРµС…РѕРґ Рє РѕС‚РјРµС‡РµРЅРЅРѕР№ С‚РѕС‡РєРµ
+    // переход к отмеченной точке
     if (walkSeg) {
       const wdx = walkSeg.x - player.pos.x;
       const wdz = walkSeg.z - player.pos.z;
@@ -1878,7 +1879,7 @@
     }
     player.yaw = camYaw;
 
-    // РїРѕРґСЃРІРµС‚РєР° Р±Р»РёР¶Р°Р№С€РµРіРѕ СЃС‚РµРЅРґР°
+    // подсветка ближайшего стенда
     const near = nearestTarget();
     standMeshes.forEach(s => {
       if (!s.userData || s.userData.kiosk) return;
@@ -1890,21 +1891,21 @@
       });
     });
     el("hint").innerHTML = pendingPoint
-      ? "РўРѕС‡РєР° РѕС‚РјРµС‡РµРЅР° вЂ” С‰С‘Р»РєРЅРёС‚Рµ РµС‰С‘ СЂР°Р·, С‡С‚РѕР±С‹ РїРµСЂРµР№С‚Рё"
+      ? "Точка отмечена — щёлкните ещё раз, чтобы перейти"
       : (near
-        ? (near.userData.kiosk ? "РљР»РёРє РїРѕ С‚СѓРјР±Рµ РёР»Рё <kbd>E</kbd> вЂ” РєРЅРёРіР° РѕС‚Р·С‹РІРѕРІ" : "РљР»РёРє РїРѕ СЃС‚РµРЅРґСѓ РёР»Рё <kbd>E</kbd> вЂ” РёР·СѓС‡РёС‚СЊ СЌРєСЃРїРѕРЅР°С‚")
-        : "РљР»РёРєРЅРёС‚Рµ РїРѕ РїРѕР»Сѓ вЂ” РјРµС‚РєР°, РІС‚РѕСЂРѕР№ РєР»РёРє вЂ” РїРµСЂРµС…РѕРґ В· РєР»РёРє РїРѕ СЃС‚РµРЅРґСѓ вЂ” РїРѕРґРѕР№С‚Рё");
+        ? (near.userData.kiosk ? "Клик по тумбе или <kbd>E</kbd> — книга отзывов" : "Клик по стенду или <kbd>E</kbd> — изучить экспонат")
+        : "Кликните по полу — метка, второй клик — переход · клик по стенду — подойти");
 
     const dzDoor = Math.abs(player.pos.z - (-ROOM_D / 2 + 2.2));
     const nearDoor = dzDoor < 3.2 && Math.abs(player.pos.x) < 3.2;
     if (nearDoor) {
       const next = DATA.halls[state.hall + 1];
       el("hint").innerHTML = next
-        ? 'Р”РІРµСЂСЊ РІ Р·Р°Р»: <b>' + next.title + '</b> вЂ” РІРѕР№РґРёС‚Рµ РІ РїСЂРѕС‘Рј'
-        : 'Р’С‹С…РѕРґ РёР· РјСѓР·РµСЏ';
+        ? 'Дверь в зал: <b>' + next.title + '</b> — войдите в проём'
+        : 'Выход из музея';
     }
 
-    // РїРµСЂРµС…РѕРґ РІ СЃР»РµРґСѓСЋС‰РёР№ Р·Р°Р»
+    // переход в следующий зал
     if (state.hall < DATA.halls.length - 1) {
       const dz = Math.abs(player.pos.z - (-ROOM_D / 2 + 1.5));
       if (dz < 1.4 && Math.abs(player.pos.x) < 1.8) {
@@ -1940,8 +1941,8 @@
     renderer.render(scene, camera);
   }
 
-  // ---------- РІРІРѕРґ ----------
-  // ---------- РІС‹Р±РѕСЂ С‚РѕС‡РєРё РјС‹С€СЊСЋ ----------
+  // ---------- ввод ----------
+  // ---------- выбор точки мышью ----------
   let markerMesh = null, markerGlow = null;
   let pendingPoint = null;
   let walkSeg = null;
@@ -2011,7 +2012,7 @@
     const sp = stand.position;
     let dx, dz;
     if (stand.userData && stand.userData.circle) {
-      // РїР°РЅРµР»Рё РїР°РЅРѕСЂР°РјС‹ СЃРјРѕС‚СЂСЏС‚ РЅР°СЂСѓР¶Сѓ вЂ” РїРѕРґС…РѕРґРёС‚СЊ РЅСѓР¶РЅРѕ СЃ РІРЅРµС€РЅРµР№ СЃС‚РѕСЂРѕРЅС‹ РєРѕР»СЊС†Р°
+      // панели панорамы смотрят наружу — подходить нужно с внешней стороны кольца
       dx = Math.sin(stand.rotation.y);
       dz = Math.cos(stand.rotation.y);
     } else {
@@ -2058,7 +2059,7 @@
     function codeOf(e) {
       if (e.code) return e.code;
       const map = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD", q: "KeyQ", r: "KeyR", e: "KeyE",
-        "С†": "KeyW", "С„": "KeyA", "С‹": "KeyS", "РІ": "KeyD", "Р№": "KeyQ", "Рє": "KeyR", "Сѓ": "KeyE",
+        "ц": "KeyW", "ф": "KeyA", "ы": "KeyS", "в": "KeyD", "й": "KeyQ", "к": "KeyR", "у": "KeyE",
         arrowup: "ArrowUp", arrowdown: "ArrowDown", arrowleft: "ArrowLeft", arrowright: "ArrowRight" };
       return map[(e.key || "").toLowerCase()] || (e.key || "");
     }
@@ -2111,7 +2112,7 @@
     canvas.addEventListener("wheel", e => { camDist = Math.max(3.4, Math.min(12, camDist + e.deltaY * 0.004)); }, { passive: true });
   }
 
-  // ---------- Р·Р°РїСѓСЃРє ----------
+  // ---------- запуск ----------
   function detectWebGL() {
     try { if (document.createElement("canvas").getContext("webgl2")) return 2; } catch (e) {}
     try { if (document.createElement("canvas").getContext("webgl")) return 1; } catch (e) {}
@@ -2120,17 +2121,17 @@
   function fail(text) {
     const s = el("start");
     s.style.display = "flex";
-    s.innerHTML = '<div class="card panel"><h1>РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РїСѓСЃС‚РёС‚СЊ 3D</h1><p>' + text + '</p></div>';
+    s.innerHTML = '<div class="card panel"><h1>Не удалось запустить 3D</h1><p>' + text + '</p></div>';
   }
 
   function init() {
     const gl = detectWebGL();
-    if (!gl) { fail("Р‘СЂР°СѓР·РµСЂ РЅРµ РґР°С‘С‚ РґРѕСЃС‚СѓРї Рє WebGL. Р’РєР»СЋС‡РёС‚Рµ Р°РїРїР°СЂР°С‚РЅРѕРµ СѓСЃРєРѕСЂРµРЅРёРµ РёР»Рё РѕС‚РєСЂРѕР№С‚Рµ С„Р°Р№Р» РІ Chrome / Edge / Firefox."); return; }
+    if (!gl) { fail("Браузер не даёт доступ к WebGL. Включите аппаратное ускорение или откройте файл в Chrome / Edge / Firefox."); return; }
     try {
       const RC = (gl === 2 || !TH.WebGL1Renderer) ? TH.WebGLRenderer : TH.WebGL1Renderer;
       renderer = new RC({ antialias: true, powerPreference: "high-performance" });
     } catch (err) {
-      fail("Р’РёРґРµРѕРґСЂР°Р№РІРµСЂ РЅРµ СЃРѕР·РґР°Р» WebGL-РєРѕРЅС‚РµРєСЃС‚. РџСЂРёС‡РёРЅР°: " + err.message);
+      fail("Видеодрайвер не создал WebGL-контекст. Причина: " + err.message);
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -2167,7 +2168,7 @@
     el("beginBtn").onclick = beginMuseum;
     ready = true;
     const beginBtn = el("beginBtn");
-    if (beginBtn) { beginBtn.textContent = "Р’РѕР№С‚Рё РІ РјСѓР·РµР№"; beginBtn.disabled = false; }
+    if (beginBtn) { beginBtn.textContent = "Войти в музей"; beginBtn.disabled = false; }
     const note = el("loadNote");
     if (note) note.textContent = "";
     if (beginRequested) beginMuseum();
@@ -2227,7 +2228,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxhvoxu6"></script>
+<script src="assets/mobile.js?v=mxhwwckz"></script>
 </body>
 </html>
 
