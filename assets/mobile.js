@@ -67,13 +67,21 @@
   style.textContent = css;
   document.head.appendChild(style);
 
-  var coarse = window.innerWidth <= 900 || isTouch;
+  var keysLine = document.querySelector("#start .keys");
+  var keysOriginal = keysLine ? keysLine.innerHTML : "";
+  var keysTouch = "<b>Палец</b> — осмотреться · <b>касание пола</b> — идти · <b>E</b> — изучить экспонат";
+  var hintApplied = false;
 
-  if (coarse) {
-    var keysLine = document.querySelector("#start .keys");
-    if (keysLine) keysLine.innerHTML = "<b>Палец</b> — осмотреться · <b>касание пола</b> — идти · <b>E</b> — изучить экспонат";
-
+  function applyResponsive() {
+    var narrow = window.innerWidth <= 900 || isTouch;
+    if (narrow) {
+      if (!hintApplied && keysLine) { keysLine.innerHTML = keysTouch; hintApplied = true; }
+    } else if (!isTouch) {
+      if (hintApplied && keysLine) { keysLine.innerHTML = keysOriginal; hintApplied = false; }
+    }
   }
+
+  applyResponsive();
 
   // кнопка меню залов (на узких экранах)
   var menuBtn = document.createElement("button");
@@ -117,7 +125,9 @@
   var touchBound = false;
 
   function enableTouch() {
-    if (!coarse || touchBound) return;
+    if (touchBound) return;
+    if (!isTouch && window.innerWidth > 900) return;
+    applyResponsive();
     pad.classList.add("on");
     var canvas = document.querySelector("#app canvas");
     if (!canvas) { setTimeout(enableTouch, 300); return; }
@@ -236,6 +246,9 @@
       }, true);
     }
   }
+
+  window.addEventListener("resize", function () { applyResponsive(); enableTouch(); });
+  window.addEventListener("orientationchange", function () { setTimeout(function () { applyResponsive(); enableTouch(); }, 250); });
 
   if (document.readyState === "complete") enableTouch();
   else window.addEventListener("load", enableTouch);
