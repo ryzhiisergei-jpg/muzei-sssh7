@@ -165,7 +165,6 @@
 
   function enableTouch() {
     if (touchBound) return;
-    if (!isTouch && window.innerWidth > 900) return;
     applyResponsive();
     pad.classList.add("on");
     var canvas = document.querySelector("#app canvas");
@@ -190,7 +189,7 @@
     appEl.addEventListener("pointerdown", function (e) {
       if (suppressTap) { suppressTap = false; return; }
       if (onUI(e.target)) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.pointerType === "mouse") return;
       start = { x: e.clientX, y: e.clientY, t: Date.now() };
       lastX = e.clientX; lastY = e.clientY; moved = false;
       try { appEl.setPointerCapture(e.pointerId); } catch (err) {}
