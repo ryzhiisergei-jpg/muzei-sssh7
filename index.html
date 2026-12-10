@@ -1,0 +1,2244 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14100b">
+<meta name="description" content="Виртуальный музей пожарного дела «Огнеборцы» МБОУ ССШ № 7 города Камышина: девять залов, история пожарной охраны и техники, кадеты, выпускники, память.">
+<title>Виртуальный музей пожарного дела — МБОУ ССШ № 7, Камышин</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14100b; font-family: Georgia, "Times New Roman", serif; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  .panel {
+    position: absolute; color: #f3ead8;
+    background: linear-gradient(180deg, rgba(46,38,28,.94), rgba(26,21,15,.95));
+    border: 1px solid #b99a55; border-radius: 12px;
+    box-shadow: 0 10px 34px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,226,168,.1);
+  }
+
+  #hud { top: 14px; left: 50%; transform: translateX(-50%); padding: 9px 26px 10px; text-align: center; min-width: 430px; }
+  #hud .cap { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #c9a24a; }
+  #hud .room { font-size: 20px; margin-top: 3px; }
+  #hud .sub { font-size: 12.5px; color: #cfc0a2; font-style: italic; margin-top: 2px; }
+
+  #halls { top: 14px; left: 14px; padding: 11px 12px; width: 236px; }
+  #halls h4 { margin: 0 0 7px; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #c9a24a; font-weight: normal; }
+  .hallrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; font-size: 12.5px; color: #cdbfa4; cursor: pointer; }
+  .hallrow:hover { background: rgba(201,162,74,.12); }
+  .hallrow .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #8b7245; flex: none; }
+  .hallrow.now { background: rgba(201,162,74,.2); color: #fff3d6; }
+  .hallrow.now .dot { background: #e9c66b; box-shadow: 0 0 8px #e9c66b; }
+  .hallrow.seen .dot { background: #6f8f5a; }
+
+  #tools { top: 14px; right: 14px; padding: 11px; width: 214px; }
+  #tools button {
+    display: block; width: 100%; margin-bottom: 7px; padding: 8px 10px; cursor: pointer;
+    font-family: inherit; font-size: 12.5px; color: #f2e2bd; text-align: left;
+    background: rgba(201,162,74,.1); border: 1px solid rgba(201,162,74,.45); border-radius: 8px;
+  }
+  #tools button:hover { background: rgba(201,162,74,.22); }
+  #tools .note { font-size: 10.5px; color: #9c8d72; line-height: 1.5; margin-top: 3px; }
+
+  #hint { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 8px 20px; font-size: 13px; color: #e8d8b6; text-align: center; }
+  kbd { background: #3a2f20; border: 1px solid #8b7245; border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 12px; }
+
+  #overlay { position: absolute; inset: 0; background: rgba(8,6,3,.72); display: none; align-items: center; justify-content: center; z-index: 30; padding: 22px; }
+  #overlay.show { display: flex; }
+  .modal {
+    width: min(880px, 96vw); max-height: 92vh; overflow: auto; padding: 22px 26px 24px;
+    color: #f3e9d4; background: linear-gradient(180deg, #33291c, #1a140d);
+    border: 1px solid #b99a55; border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.7);
+  }
+  .modal .cap { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #c9a24a; }
+  .modal h2 { margin: 7px 0 2px; font-size: 24px; font-weight: normal; color: #f8edd6; }
+  .modal .subtitle { font-size: 13px; color: #bfae8e; font-style: italic; margin-bottom: 14px; }
+  .credit { font-size: 11.5px; letter-spacing: .02em; color: #a99672; margin: -8px 0 12px; }
+.modal .text { font-size: 15px; line-height: 1.72; white-space: pre-wrap; color: #eee3cc; }
+  .photoWrap { position: relative; background: #0f0b07; border: 1px solid rgba(201,162,74,.45); border-radius: 10px; margin: 4px 0 14px; overflow: hidden; }
+  .photoWrap img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: #0f0b07; }
+  .photoNav { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+  .photoNav button { pointer-events: auto; width: 38px; height: 60px; border: none; background: rgba(10,8,4,.55); color: #f3e2bd; font-size: 22px; cursor: pointer; }
+  .photoNav button:hover { background: rgba(201,162,74,.4); }
+  .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .thumbs img { width: 74px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(201,162,74,.35); cursor: pointer; opacity: .65; }
+  .thumbs img.on { opacity: 1; border-color: #e9c66b; }
+
+  button.act {
+    font-family: inherit; font-size: 14px; padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    color: #241a0d; background: linear-gradient(180deg, #ecd49a, #c2a05a); border: 1px solid #a8843c;
+  }
+  button.act:hover { background: linear-gradient(180deg, #f5e3b6, #d0ad64); }
+  button.act.ghost { background: transparent; color: #e9c66b; border: 1px solid #8b7245; }
+  button.act.ghost:hover { background: rgba(201,162,74,.16); }
+  button.act.danger { background: transparent; color: #e08f78; border: 1px solid #8f4a37; }
+  .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+
+  .field { margin-bottom: 9px; }
+  .field label { display: block; font-size: 11.5px; color: #c9a24a; margin-bottom: 4px; letter-spacing: .05em; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 9px 11px; font-family: inherit; font-size: 14px; color: #241a0d;
+    background: #f4ead2; border: 1px solid #b99a55; border-radius: 7px;
+  }
+  .field textarea { min-height: 92px; resize: vertical; }
+
+  .gb-list { max-height: 300px; overflow: auto; margin: 6px 0 14px; }
+  .gb-item { padding: 10px 12px; border-left: 2px solid rgba(201,162,74,.5); background: rgba(255,255,255,.03); margin-bottom: 7px; border-radius: 0 8px 8px 0; }
+  .gb-item .head { font-size: 12px; color: #e9c66b; margin-bottom: 3px; }
+  .gb-item .body { font-size: 13.5px; line-height: 1.55; color: #e6dac2; }
+  .gb-empty { font-size: 13px; color: #9c8d72; font-style: italic; }
+
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; z-index: 40; background: #070c14; }
+  #start .cover { position: relative; flex: 1; overflow: hidden; }
+  #start .cover { background: #0a1424; display: flex; align-items: center; justify-content: center; }
+  #start .cover img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
+  #start .cover::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(4,8,14,.55) 100%);
+  }
+  #start .coverbar {
+    flex: none; padding: 16px 20px 18px; text-align: center;
+    background: linear-gradient(180deg, rgba(8,12,20,.92), rgba(4,6,11,.98));
+    border-top: 2px solid #c9a24a;
+  }
+  #start button.begin {
+    padding: 12px 40px; font-family: inherit; font-size: 17px; cursor: pointer; letter-spacing: .04em;
+    color: #241a0d; background: linear-gradient(180deg, #f2dda6, #c9a24a); border: 1px solid #8a6c33; border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  }
+  #start button.begin:hover { background: linear-gradient(180deg, #f9e8bc, #d6b263); }
+  #start button.begin[disabled] { opacity: .6; cursor: default; }
+  #start .keys { margin-top: 9px; font-size: 12px; color: #9c8d72; line-height: 1.7; }
+  #start .loadnote { margin-top: 8px; font-size: 12px; color: #c9a24a; min-height: 16px; }
+
+  #toast { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) scale(.96); padding: 14px 28px; text-align: center;
+    opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; font-size: 17px; z-index: 25; }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #toast small { display: block; font-size: 12.5px; color: #cdb894; margin-top: 5px; font-style: italic; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" class="panel">
+  <div class="cap">Виртуальный музей пожарного дела · ССШ № 7, Камышин</div>
+  <div class="room" id="roomName">Вестибюль</div>
+  <div class="sub" id="roomSub">Вход в музей</div>
+</div>
+
+<div id="halls" class="panel">
+  <h4>Залы музея</h4>
+  <div id="hallList"></div>
+</div>
+
+<div id="tools" class="panel">
+  <button id="btnGuest">Книга отзывов</button>
+  <button id="btnAdd">Пополнить коллекцию</button>
+  <button id="btnHelp">Как управлять</button>
+  <div class="note">Экспонаты и отзывы сохраняются в браузере этого компьютера.</div>
+</div>
+
+<div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
+<div id="toast" class="panel"></div>
+<div id="overlay"><div class="modal" id="modal"></div></div>
+
+<div id="start">
+  <div class="cover">
+    <img src="img/cover.jpg" alt="Виртуальный музей «Огнеборцы» МБОУ ССШ № 7">
+  </div>
+  <div class="coverbar">
+    <button class="begin" id="beginBtn">Войти в музей</button>
+    <div class="keys"><b>↑ ↓</b> — идти · <b>← →</b> — поворот · <b>E</b> — изучить экспонат · мышь — обзор</div>
+    <div class="loadnote" id="loadNote"></div>
+  </div>
+</div>
+
+<script src="assets/three.min.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const TH = window.THREE;
+  const DATA = window.MUSEUM;
+
+  const ROOM_W = 22, ROOM_D = 30, WALL_H = 7.2;
+  const STORAGE_EXTRA = "vdpo-museum-extra-v1";
+  const STORAGE_GUEST = "vdpo-museum-guestbook-v1";
+
+  const state = {
+    hall: 0,
+    phase: "start",          // start | play | modal
+    exhibits: [],            // merged base + user
+    visited: new Set([0])
+  };
+
+  // кнопка входа должна работать сразу, ещё до сборки 3D-сцены
+  let ready = false;
+  let beginRequested = false;
+
+  function beginMuseum() {
+    if (!ready) {
+      beginRequested = true;
+      const b = document.getElementById("beginBtn");
+      if (b) { b.textContent = "Загрузка музея…"; b.disabled = true; }
+      const n = document.getElementById("loadNote");
+      if (n) n.textContent = "Собираем залы, это несколько секунд";
+      return;
+    }
+    const start = document.getElementById("start");
+    if (start) start.style.display = "none";
+    paused = false;
+    state.phase = "play";
+    if (clock) clock.getDelta();
+    toast("Добро пожаловать", "Музей открыт для посетителей", 2600);
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target;
+    if (t && (t.id === "beginBtn" || (t.closest && t.closest("#beginBtn")))) {
+      e.preventDefault();
+      beginMuseum();
+    }
+  }, true);
+
+  document.addEventListener("keydown", e => {
+    if (state.phase === "start" && (e.key === "Enter" || e.key === " ")) beginMuseum();
+  });
+
+  let renderer, scene, camera, clock;
+  let paused = true;
+  let camYaw = 0, camPitch = 0.28, camDist = 7.4;
+  const camTargetY = 1.4;
+  const keys = {};
+  let cameraDragging = false, lastMouse = { x: 0, y: 0 };
+
+  const player = { pos: new TH.Vector3(0, 0, 11), yaw: Math.PI, mesh: null, arc: 0 };
+  const roomCache = new Map();
+  let obstacles = [];
+  let standMeshes = [];
+  let currentRoom = null;
+  let doorInfo = null;
+
+  // ---------- утилиты ----------
+  function el(id) { return document.getElementById(id); }
+  function toast(t, s, ms) {
+    const box = el("toast");
+    box.innerHTML = t + (s ? "<small>" + s + "</small>" : "");
+    box.classList.add("show");
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.remove("show"), ms || 2200);
+  }
+  function readJSON(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return fallback; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { toast("Не удалось сохранить", "Хранилище браузера переполнено", 2600); return false; }
+  }
+
+  function baseExhibits() { return DATA.exhibits.map(e => Object.assign({}, e)); }
+  function loadUserExhibits() { return readJSON(STORAGE_EXTRA, []); }
+  function allExhibits() { return baseExhibits().concat(loadUserExhibits()); }
+  function exhibitsOf(hallKey) { return state.exhibits.filter(e => e.hall === hallKey); }
+
+  // ---------- текстуры ----------
+  const texCache = new Map();
+  function photoTexture(file) {
+    if (texCache.has(file)) return texCache.get(file);
+    const tex = new TH.TextureLoader().load(DATA.images[file] || "");
+    tex.colorSpace = TH.SRGBColorSpace;
+    texCache.set(file, tex);
+    return tex;
+  }
+
+  function makePortalTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 384;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0d0804";
+    ctx.fillRect(0, 0, 256, 384);
+    const g = ctx.createRadialGradient(128, 250, 10, 128, 250, 260);
+    g.addColorStop(0, "rgba(255,240,205,0.95)");
+    g.addColorStop(0.4, "rgba(255,206,132,0.6)");
+    g.addColorStop(1, "rgba(150,90,40,0.06)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 384);
+    const fg = ctx.createLinearGradient(0, 300, 0, 384);
+    fg.addColorStop(0, "rgba(255,205,130,0.25)");
+    fg.addColorStop(1, "rgba(255,226,170,0.8)");
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 300, 256, 84);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeTricolorTexture() {
+    const c = document.createElement("canvas");
+    c.width = 120; c.height = 80;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 120, 27);
+    ctx.fillStyle = "#1c4f9c"; ctx.fillRect(0, 27, 120, 26);
+    ctx.fillStyle = "#c0262d"; ctx.fillRect(0, 53, 120, 27);
+    const t = new TH.CanvasTexture(c);
+    t.anisotropy = 4;
+    return t;
+  }
+
+  function bone(x1, y1, z1, x2, y2, z2, r1, r2, m, parent) {
+    const a = new TH.Vector3(x1, y1, z1);
+    const b = new TH.Vector3(x2, y2, z2);
+    const dir = new TH.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const mesh = new TH.Mesh(new TH.CylinderGeometry(r2, r1, len, 18, 1, false), m);
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), dir.clone().normalize());
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function makeMarbleTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 512, 512);
+    grad.addColorStop(0, "#f2ece0");
+    grad.addColorStop(0.5, "#e6ded0");
+    grad.addColorStop(1, "#f4efe6");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 26; i++) {
+      ctx.strokeStyle = "rgba(150,135,110," + (0.05 + Math.random() * 0.12).toFixed(2) + ")";
+      ctx.lineWidth = 0.7 + Math.random() * 1.8;
+      ctx.beginPath();
+      const y = Math.random() * 512;
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(160, y + (Math.random() - .5) * 90, 340, y + (Math.random() - .5) * 90, 512, y + (Math.random() - .5) * 60);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(120,105,85,.35)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 128) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+    }
+    const t = new TH.CanvasTexture(c);
+    t.wrapS = t.wrapT = TH.RepeatWrapping;
+    return t;
+  }
+
+  // анимированный GIF вечного огня
+  const FLAME_W = 220, FLAME_H = 249;
+  let flameGif = null, flameCanvas = null, flameCtx = null, flameTex = null, flameTick = 0;
+
+  function animFlameTexture() {
+    if (flameTex) return flameTex;
+    flameCanvas = document.createElement("canvas");
+    flameCanvas.width = FLAME_W;
+    flameCanvas.height = FLAME_H;
+    flameCtx = flameCanvas.getContext("2d", { willReadFrequently: true });
+    flameTex = new TH.CanvasTexture(flameCanvas);
+    flameTex.colorSpace = TH.SRGBColorSpace;
+    flameGif = new Image();
+    flameGif.src = (DATA.images && DATA.images["flame.gif"]) || "";
+    return flameTex;
+  }
+
+  function updateFlame() {
+    if (!flameGif || !flameGif.complete || !flameGif.naturalWidth) return;
+    flameTick++;
+    if (flameTick % 2 !== 0) return;
+    flameCtx.clearRect(0, 0, FLAME_W, FLAME_H);
+    flameCtx.drawImage(flameGif, 0, 0, FLAME_W, FLAME_H);
+    const img = flameCtx.getImageData(0, 0, FLAME_W, FLAME_H);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+      d[i + 3] = Math.max(0, Math.min(255, Math.round((lum - 8) * 5)));
+    }
+    flameCtx.putImageData(img, 0, 0);
+    flameTex.needsUpdate = true;
+  }
+  function makeGoldPlate(text) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, "#d8b872");
+    grad.addColorStop(0.5, "#b8974e");
+    grad.addColorStop(1, "#c9a85e");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = "rgba(70,50,20,.6)"; ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = "#3a2c14";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold 44px Georgia, serif";
+    ctx.fillText(text, 256, 66);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeInscriptionTexture(text, sub) {
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 220;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#f4efe4";
+    ctx.fillRect(0, 0, 1024, 220);
+    ctx.strokeStyle = "#b99a55"; ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 1004, 200);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#6b5326";
+    ctx.font = "bold 64px Georgia, serif";
+    let size = 64;
+    while (ctx.measureText(text).width > 940 && size > 28) {
+      size -= 3; ctx.font = "bold " + size + "px Georgia, serif";
+    }
+    ctx.fillText(text, 512, 110);
+    if (sub) {
+      ctx.fillStyle = "#8a7444";
+      ctx.font = "34px Georgia, serif";
+      ctx.fillText(sub, 512, 170);
+    }
+    return new TH.CanvasTexture(c);
+  }
+
+  function makePlaqueTexture(name, years) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 512;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, "#d8b872");
+    grad.addColorStop(0.5, "#b8974e");
+    grad.addColorStop(1, "#c9a85e");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = "rgba(70,50,20,.55)"; ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 240, 496);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#3a2c14";
+    const parts = name.split(" ");
+    ctx.font = "bold 30px Georgia, serif";
+    let y = 210;
+    parts.forEach(p => { ctx.fillText(p, 128, y); y += 36; });
+    ctx.font = "24px Georgia, serif";
+    ctx.fillStyle = "#4a3818";
+    ctx.fillText(years, 128, y + 26);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeDoorSignTexture(title, subtitle) {
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 256;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#2a1f12");
+    grad.addColorStop(1, "#150f08");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 1008, 240);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f3dfae";
+    let size = 62;
+    ctx.font = "bold " + size + "px Georgia, serif";
+    while (ctx.measureText(title).width > 900 && size > 26) {
+      size -= 3; ctx.font = "bold " + size + "px Georgia, serif";
+    }
+    ctx.fillText(title, 512, 118);
+    ctx.fillStyle = "#c9a24a";
+    ctx.font = "30px Georgia, serif";
+    ctx.fillText(subtitle || "", 512, 182);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeSignTexture() {
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 256;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#1b3557");
+    grad.addColorStop(1, "#0f2038");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 1004, 236);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e8c877";
+    ctx.font = "bold 68px Georgia, serif";
+    ctx.fillText("МУЗЕЙ ПОЖАРНОГО ДЕЛА", 512, 112);
+    ctx.fillStyle = "#cfdcf0";
+    ctx.font = "30px Georgia, serif";
+    ctx.fillText("МБОУ ССШ № 7 · город Камышин", 512, 172);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeCaptionTexture(title) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 96;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#efe4c8"; ctx.fillRect(0, 0, 512, 96);
+    ctx.strokeStyle = "#a8894a"; ctx.lineWidth = 6; ctx.strokeRect(3, 3, 506, 90);
+    ctx.fillStyle = "#241a0d";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    let size = 40;
+    ctx.font = "italic " + size + "px Georgia, serif";
+    while (ctx.measureText(title).width > 470 && size > 18) {
+      size -= 2; ctx.font = "italic " + size + "px Georgia, serif";
+    }
+    ctx.fillText(title, 256, 52);
+    return new TH.CanvasTexture(c);
+  }
+
+  function makeWoodTexture(base, grain) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 220; i++) {
+      const y = Math.random() * 256;
+      ctx.strokeStyle = grain; ctx.globalAlpha = 0.05 + Math.random() * 0.14;
+      ctx.lineWidth = 0.6 + Math.random() * 1.6;
+      ctx.beginPath(); ctx.moveTo(0, y);
+      ctx.bezierCurveTo(80, y + (Math.random() - .5) * 12, 170, y + (Math.random() - .5) * 12, 256, y + (Math.random() - .5) * 8);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 2;
+    for (let x = 0; x <= 256; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+    const t = new TH.CanvasTexture(c);
+    t.wrapS = t.wrapT = TH.RepeatWrapping;
+    return t;
+  }
+
+  function makeWallTexture(hex) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#" + hex.toString(16).padStart(6, "0");
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "rgba(255,240,205,.07)"; ctx.lineWidth = 2;
+    for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+    const t = new TH.CanvasTexture(c);
+    t.wrapS = t.wrapT = TH.RepeatWrapping;
+    t.repeat.set(2, 2);
+    t.anisotropy = 4; t.generateMipmaps = false;
+    t.minFilter = TH.LinearFilter; t.magFilter = TH.LinearFilter;
+    return t;
+  }
+
+  // ---------- геометрия ----------
+  const geo = {
+    box: new TH.BoxGeometry(1, 1, 1),
+    cyl: new TH.CylinderGeometry(1, 1, 1, 20),
+    sphere: new TH.SphereGeometry(1, 20, 16)
+  };
+  function mat(hex, rough, metal) {
+    return new TH.MeshStandardMaterial({ color: hex, roughness: rough === undefined ? 0.85 : rough, metalness: metal || 0 });
+  }
+  function box(w, h, d, m, x, y, z, parent) {
+    const mesh = new TH.Mesh(geo.box, m);
+    mesh.scale.set(w, h, d); mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    (parent || scene).add(mesh);
+    return mesh;
+  }
+  function cylObj(r, h, m, x, y, z, parent, seg) {
+    const g = seg ? new TH.CylinderGeometry(1, 1, 1, seg) : geo.cyl;
+    const mesh = new TH.Mesh(g, m);
+    mesh.scale.set(r, h, r); mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    (parent || scene).add(mesh);
+    return mesh;
+  }
+
+  // ---------- зал ----------
+  // ---------- зал славы ----------
+  function buildHallOfFame(index) {
+    const g = new TH.Group();
+    const obs = [];
+    const white = mat(0xefe7d8, 0.82);
+    const whiteSoft = mat(0xe7dfcf, 0.86);
+    const gold = mat(0xc9a24a, 0.32, 0.7);
+    const granite = mat(0x452220, 0.55, 0.15);
+    const bronze = mat(0x6e5f3c, 0.38, 0.82);
+    const stone = mat(0xd9d2c2, 0.7);
+
+    // пол — светлый мрамор
+    const marble = makeMarbleTexture();
+    marble.repeat.set(4, 6);
+    const floor = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D),
+      new TH.MeshStandardMaterial({ map: marble, roughness: 0.22, metalness: 0.05 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    g.add(floor);
+
+    const carpet = new TH.Mesh(new TH.PlaneGeometry(4.6, ROOM_D - 8), mat(0x6a1f22, 0.9));
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.y = 0.012;
+    g.add(carpet);
+
+    // потолок и купол-навес над постаментом
+    const ceil = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D), mat(0xdcd4c4, 0.95));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = WALL_H;
+    g.add(ceil);
+
+    const dome = new TH.Mesh(new TH.ConeGeometry(8.5, 2.2, 40, 1, true),
+      new TH.MeshStandardMaterial({ color: 0xf2ecdf, roughness: 0.8, side: TH.DoubleSide }));
+    dome.position.set(0, WALL_H - 0.9, -4);
+    g.add(dome);
+    const domeRim = new TH.Mesh(new TH.TorusGeometry(8.5, 0.22, 10, 60), gold);
+    domeRim.rotation.x = Math.PI / 2;
+    domeRim.position.set(0, WALL_H - 2.0, -4);
+    g.add(domeRim);
+
+    // стены: белые панели, золотые пилястры, тёмно-красный цоколь
+    const t = 0.4;
+    box(ROOM_W, WALL_H, t, white, 0, WALL_H / 2, -ROOM_D / 2 + t / 2, g);
+    box(ROOM_W, WALL_H, t, whiteSoft, 0, WALL_H / 2, ROOM_D / 2 - t / 2, g);
+    box(t, WALL_H, ROOM_D, white, -ROOM_W / 2 + t / 2, WALL_H / 2, 0, g);
+    box(t, WALL_H, ROOM_D, white, ROOM_W / 2 - t / 2, WALL_H / 2, 0, g);
+
+    box(ROOM_W, 0.9, t + 0.1, granite, 0, 0.45, -ROOM_D / 2 + t / 2 + 0.06, g);
+    box(ROOM_W, 0.9, t + 0.1, granite, 0, 0.45, ROOM_D / 2 - t / 2 - 0.06, g);
+    box(t + 0.1, 0.9, ROOM_D, granite, -ROOM_W / 2 + t / 2 + 0.06, 0.45, 0, g);
+    box(t + 0.1, 0.9, ROOM_D, granite, ROOM_W / 2 - t / 2 - 0.06, 0.45, 0, g);
+    box(ROOM_W, 0.28, t + 0.24, gold, 0, WALL_H - 0.22, -ROOM_D / 2 + t / 2 + 0.1, g);
+    box(ROOM_W, 0.28, t + 0.24, gold, 0, WALL_H - 0.22, ROOM_D / 2 - t / 2 - 0.1, g);
+    box(t + 0.24, 0.28, ROOM_D, gold, -ROOM_W / 2 + t / 2 + 0.1, WALL_H - 0.22, 0, g);
+    box(t + 0.24, 0.28, ROOM_D, gold, ROOM_W / 2 - t / 2 - 0.1, WALL_H - 0.22, 0, g);
+
+    for (const x of [-9.6, -6.4, -3.2, 3.2, 6.4, 9.6]) {
+      box(0.34, WALL_H - 1.0, 0.22, gold, x, (WALL_H - 1.0) / 2 + 0.5, -ROOM_D / 2 + 0.62, g);
+      box(0.34, WALL_H - 1.0, 0.22, gold, x, (WALL_H - 1.0) / 2 + 0.5, ROOM_D / 2 - 0.62, g);
+    }
+    for (const z of [-10, -5, 0, 5, 10]) {
+      box(0.22, WALL_H - 1.0, 0.34, gold, -ROOM_W / 2 + 0.62, (WALL_H - 1.0) / 2 + 0.5, z, g);
+      box(0.22, WALL_H - 1.0, 0.34, gold, ROOM_W / 2 - 0.62, (WALL_H - 1.0) / 2 + 0.5, z, g);
+    }
+
+    // надпись на дальней стене
+    const inscription = new TH.Mesh(new TH.PlaneGeometry(9.6, 2.06),
+      new TH.MeshStandardMaterial({ map: makeInscriptionTexture("ОНИ СРАЖАЛИСЬ ЗА РОДИНУ", "память выпускников школы № 7"), roughness: 0.85, emissive: 0x2a2418, emissiveIntensity: 0.25 }));
+    inscription.position.set(0, 5.9, -ROOM_D / 2 + 0.63);
+    g.add(inscription);
+
+    // постамент
+    box(2.6, 0.3, 2.6, stone, 0, 0.15, -4, g);
+    box(2.0, 1.5, 2.0, granite, 0, 1.05, -4, g);
+    box(2.3, 0.16, 2.3, gold, 0, 1.9, -4, g);
+    obs.push({ minX: -1.5, maxX: 1.5, minZ: -5.5, maxZ: -2.5 });
+
+    // надпись на постаменте
+    const pedestalText = new TH.Mesh(new TH.PlaneGeometry(1.55, 0.4),
+      new TH.MeshStandardMaterial({ map: makeGoldPlate("ВЕЧНАЯ ПАМЯТЬ"), roughness: 0.5, metalness: 0.4 }));
+    pedestalText.position.set(0, 1.22, -2.97);
+
+    g.add(pedestalText);
+
+    // фигура на постаменте — фотоскульптура, повёрнутая к посетителю
+    const statueMesh = new TH.Mesh(
+      new TH.PlaneGeometry(2.4, 4.2),
+      new TH.MeshBasicMaterial({
+        map: photoTexture("statue.png"),
+        transparent: true,
+        alphaTest: 0.28,
+        side: TH.DoubleSide
+      })
+    );
+    statueMesh.position.set(0, 1.98 + 2.1 - 0.35, -4);
+    g.add(statueMesh);
+
+    // мягкая тень под фигурой
+    const shadow = new TH.Mesh(new TH.CircleGeometry(0.95, 32),
+      new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, 1.985, -4);
+    g.add(shadow);
+    // вечный огонь
+    const flameBase = new TH.Group();
+    flameBase.position.set(0, 0, -2.2);
+    g.add(flameBase);
+    cylObj(0.75, 0.2, granite, 0, 0.1, 0, flameBase, 24);
+    // живой огонь: анимированный GIF на плоскости
+    const flame = new TH.Mesh(new TH.PlaneGeometry(0.88, 1.0),
+      new TH.MeshBasicMaterial({
+        map: animFlameTexture(),
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        side: TH.DoubleSide
+      }));
+    flame.position.set(0, 0.52, 0);
+    flameBase.add(flame);
+    g.userData.flame = flame;
+    const flameLight = new TH.PointLight(0xff9c3a, 14, 9, 2);
+    flameLight.position.set(0, 1.1, 0);
+    flameBase.add(flameLight);
+    obs.push({ minX: -1.1, maxX: 1.1, minZ: -2.8, maxZ: -0.6 });
+
+    // гирлянда вокруг постамента
+    const garland = new TH.Mesh(new TH.TorusGeometry(2.4, 0.22, 8, 40), mat(0x2f4a2c, 0.9));
+    garland.rotation.x = Math.PI / 2;
+    garland.position.set(0, 0.12, -4);
+    g.add(garland);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const fl = new TH.Mesh(geo.sphere, mat(i % 3 === 0 ? 0xb03a3a : 0xf0e6d0, 0.8));
+      fl.scale.setScalar(0.1);
+      fl.position.set(Math.cos(a) * 2.4, 0.22, -4 + Math.sin(a) * 2.4);
+      g.add(fl);
+    }
+
+    // плиты с именами на боковых стенах
+    const names = [
+      ["СПИРИН", "Николай Владимирович", "1990–2022"],
+      ["ХРИПУНКОВ", "Виталий Денисович", "2000–2023"],
+      ["КИЯШКО", "Илья Антонович", "2004–2025"],
+      ["КАСАТКИН", "Никита Александрович", "2005–2026"]
+    ];
+    names.forEach((n, i) => {
+      const plate = new TH.Mesh(new TH.PlaneGeometry(1.1, 2.2),
+        new TH.MeshStandardMaterial({ map: makePlaqueTexture(n[0] + " " + n[1].split(" ")[0], n[2]), roughness: 0.55, metalness: 0.35 }));
+      const side = i % 2 === 0 ? -1 : 1;
+      plate.position.set(side * (ROOM_W / 2 - 0.66), 2.5, -7 + Math.floor(i / 2) * 7);
+      plate.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      g.add(plate);
+    });
+
+    // выход из музея
+    const exitG = new TH.Group();
+    exitG.position.set(-7.6, 0, -ROOM_D / 2 + 0.5);
+    g.add(exitG);
+    const exitHole = new TH.Mesh(new TH.PlaneGeometry(2.8, 3.6), mat(0x2a2620, 0.95));
+    exitHole.position.set(0, 1.8, -0.02);
+    exitG.add(exitHole);
+    box(0.26, 3.9, 0.34, gold, -1.55, 1.95, 0.05, exitG);
+    box(0.26, 3.9, 0.34, gold, 1.55, 1.95, 0.05, exitG);
+    box(3.4, 0.26, 0.36, gold, 0, 3.98, 0.05, exitG);
+    const exitSign = new TH.Mesh(new TH.PlaneGeometry(2.9, 0.7),
+      new TH.MeshStandardMaterial({ map: makeDoorSignTexture("Выход", "спасибо за визит"), roughness: 0.85, emissive: 0x2a2015, emissiveIntensity: 0.4 }));
+    exitSign.position.set(0, 4.55, 0.08);
+    exitG.add(exitSign);
+
+    // свет
+    g.add(new TH.HemisphereLight(0xfff6e2, 0x554433, 0.95));
+    const key = new TH.PointLight(0xfff0d4, 70, 34, 2);
+    key.position.set(0, 6.4, -3);
+    g.add(key);
+    const front = new TH.PointLight(0xfff6e0, 40, 26, 2);
+    front.position.set(0, 5.6, 6);
+    g.add(front);
+    for (const z of [-9, 1, 10]) {
+      const pl = new TH.PointLight(0xffe8c8, 12, 10, 2);
+      pl.position.set(0, 5.0, z);
+      g.add(pl);
+    }
+    const statueSpot = new TH.PointLight(0xfff2d8, 26, 12, 2);
+    statueSpot.position.set(0, 5.4, -6.2);
+    g.add(statueSpot);
+
+    g.userData = { obstacles: obs, billboard: statueMesh };
+    return g;
+  }
+
+  // ---------- оформление зала выпускников ----------
+  function addGraduatesDecor(g, obs) {
+    const white = mat(0xe9e0cc, 0.85);
+    const gold = mat(0xc2a05a, 0.4, 0.6);
+    const darkWood = mat(0x3b2a1a, 0.75);
+    const frameGold = mat(0xb08b3e, 0.35, 0.65);
+
+    // надпись на дальней стене
+    const sign = new TH.Mesh(new TH.PlaneGeometry(8.8, 1.9),
+      new TH.MeshStandardMaterial({
+        map: makeInscriptionTexture("ВЫПУСКНИКИ ШКОЛЫ № 7", "история школы с 1985 года"),
+        roughness: 0.85, emissive: 0x2a2418, emissiveIntensity: 0.2
+      }));
+    sign.position.set(0, 5.7, -ROOM_D / 2 + 0.63);
+    g.add(sign);
+
+    // рамы с фотографиями школьной жизни у входа
+    const photos = ["school-1.jpg", "school-2.jpg", "school-3.jpg", "school-4.jpg", "school-5.jpg", "school-6.jpg"];
+    const zs = [12.4, 9.6, 6.8];
+    photos.forEach((file, i) => {
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = zs[Math.floor(i / 2)];
+      const x = side * (ROOM_W / 2 - 0.52);
+      box(0.12, 1.5, 2.06, frameGold, x - side * 0.06, 3.1, z, g);
+      const pic = new TH.Mesh(new TH.PlaneGeometry(1.92, 1.36),
+        new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.9 }));
+      pic.position.set(x - side * 0.12, 3.1, z);
+      pic.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      g.add(pic);
+      const spot = new TH.PointLight(0xffe8c0, 6, 6, 2);
+      spot.position.set(x - side * 1.1, 4.6, z);
+      g.add(spot);
+    });
+
+    // растения — школа экологическая
+    for (const spot of [{ x: -8.6, z: 13.4 }, { x: 8.6, z: 13.4 }, { x: -9.2, z: -12.6 }]) {
+      const pot = cylObj(0.42, 0.55, mat(0x8a5a3a, 0.85), spot.x, 0.28, spot.z, g, 16);
+      const bush = new TH.Group();
+      bush.position.set(spot.x, 0.55, spot.z);
+      g.add(bush);
+      for (let i = 0; i < 7; i++) {
+        const leaf = new TH.Mesh(geo.sphere, mat(0x2f6b3a, 0.9));
+        leaf.scale.set(0.34, 0.26, 0.34);
+        leaf.position.set((Math.random() - .5) * 0.7, 0.35 + Math.random() * 0.55, (Math.random() - .5) * 0.7);
+        bush.add(leaf);
+      }
+      obs.push({ minX: spot.x - 0.55, maxX: spot.x + 0.55, minZ: spot.z - 0.55, maxZ: spot.z + 0.55 });
+    }
+
+    // скамейки для посетителей
+    for (const spot of [{ x: -3.6, z: -12.2 }, { x: 3.6, z: -12.2 }]) {
+      const bench = new TH.Group();
+      bench.position.set(spot.x, 0, spot.z);
+      g.add(bench);
+      box(2.2, 0.16, 0.8, mat(0x6a4a2c, 0.8), 0, 0.48, 0, bench);
+      box(0.16, 0.5, 0.7, darkWood, -0.9, 0.24, 0, bench);
+      box(0.16, 0.5, 0.7, darkWood, 0.9, 0.24, 0, bench);
+      obs.push({ minX: spot.x - 1.2, maxX: spot.x + 1.2, minZ: spot.z - 0.5, maxZ: spot.z + 0.5 });
+    }
+  }
+
+  function buildHall(index) {
+    if (roomCache.has(index)) return roomCache.get(index);
+    const hall = DATA.halls[index];
+
+    if (hall.key === "memory") {
+      const fame = buildHallOfFame(index);
+      roomCache.set(index, fame);
+      return fame;
+    }
+    const th = hall.theme;
+    const g = new TH.Group();
+    const obs = [];
+
+    const floorTex = makeWoodTexture("#" + th.floor.toString(16).padStart(6, "0"), "#1c1208");
+    floorTex.repeat.set(4, 6);
+    const floor = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D),
+      new TH.MeshStandardMaterial({ map: floorTex, roughness: 0.7 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    g.add(floor);
+
+    const ceil = new TH.Mesh(new TH.PlaneGeometry(ROOM_W, ROOM_D), mat(0x2a2318, 0.95));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = WALL_H;
+    g.add(ceil);
+
+    const wallMat = new TH.MeshStandardMaterial({ map: makeWallTexture(th.wall), roughness: 0.9 });
+    const t = 0.4;
+    box(ROOM_W, WALL_H, t, wallMat, 0, WALL_H / 2, -ROOM_D / 2 + t / 2, g);
+    box(ROOM_W, WALL_H, t, wallMat, 0, WALL_H / 2, ROOM_D / 2 - t / 2, g);
+    box(t, WALL_H, ROOM_D, wallMat, -ROOM_W / 2 + t / 2, WALL_H / 2, 0, g);
+    box(t, WALL_H, ROOM_D, wallMat, ROOM_W / 2 - t / 2, WALL_H / 2, 0, g);
+
+    const woodDark = mat(0x3b2a1a, 0.8);
+    const woodMid = mat(0x6a4a2c, 0.75);
+    const gold = mat(0xc2a05a, 0.4, 0.6);
+    const paper = mat(0xf2e8d0, 0.9);
+
+    // плинтус и карниз
+    box(ROOM_W, 0.9, t + 0.1, woodDark, 0, 0.45, -ROOM_D / 2 + t / 2 + 0.06, g);
+    box(ROOM_W, 0.9, t + 0.1, woodDark, 0, 0.45, ROOM_D / 2 - t / 2 - 0.06, g);
+    box(t + 0.1, 0.9, ROOM_D, woodDark, -ROOM_W / 2 + t / 2 + 0.06, 0.45, 0, g);
+    box(t + 0.1, 0.9, ROOM_D, woodDark, ROOM_W / 2 - t / 2 - 0.06, 0.45, 0, g);
+    box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, -ROOM_D / 2 + t / 2 + 0.1, g);
+    box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, ROOM_D / 2 - t / 2 - 0.1, g);
+
+    // вывеска музея над входом
+    if (hall.key === "hall") {
+      const sign = new TH.Mesh(new TH.PlaneGeometry(8.4, 2.1),
+        new TH.MeshStandardMaterial({ map: makeSignTexture(), roughness: 0.85, emissive: 0x223044, emissiveIntensity: 0.25 }));
+      sign.position.set(0, 4.9, ROOM_D / 2 - t - 0.03);
+      sign.rotation.y = Math.PI;
+      g.add(sign);
+      const signLight = new TH.PointLight(0xffe0b0, 12, 10, 2);
+      signLight.position.set(0, 5.2, ROOM_D / 2 - 2.2);
+      g.add(signLight);
+    }
+
+    // ковровая дорожка
+    const carpet = new TH.Mesh(new TH.PlaneGeometry(7, ROOM_D - 7), mat(0x5a2a24, 0.95));
+    carpet.rotation.x = -Math.PI / 2; carpet.position.y = 0.012;
+    g.add(carpet);
+    const border = new TH.Mesh(new TH.PlaneGeometry(7.5, ROOM_D - 6.6), mat(0x8f6a35, 0.7));
+    border.rotation.x = -Math.PI / 2; border.position.y = 0.006;
+    g.add(border);
+
+    // балки потолка и светильники
+    for (let i = -2; i <= 2; i++) {
+      box(ROOM_W, 0.24, 0.28, woodDark, 0, WALL_H - 0.18, i * 5.6, g);
+    }
+    for (let i = -1; i <= 1; i++) {
+      const lampG = new TH.Group();
+      lampG.position.set(0, WALL_H - 0.4, i * 8);
+      g.add(lampG);
+      cylObj(0.06, 0.5, gold, 0, -0.25, 0, lampG);
+      const shade = new TH.Mesh(new TH.ConeGeometry(0.75, 0.38, 24, 1, true),
+        new TH.MeshStandardMaterial({ color: 0x2f4a3a, side: TH.DoubleSide, roughness: 0.7 }));
+      shade.position.y = -0.62;
+      lampG.add(shade);
+      const bulb = new TH.Mesh(geo.sphere, new TH.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffe0a0, emissiveIntensity: 2.4 }));
+      bulb.scale.setScalar(0.12); bulb.position.y = -0.68;
+      lampG.add(bulb);
+    }
+
+    // скамейки у боковых стен, чтобы не перекрывать проход
+    for (const spot of [{ x: -3.9, z: -11.6 }, { x: 3.9, z: 12.1 }]) {
+      const bench = new TH.Group();
+      bench.position.set(spot.x, 0, spot.z);
+      g.add(bench);
+      box(2.4, 0.16, 0.8, woodMid, 0, 0.48, 0, bench);
+      box(0.16, 0.5, 0.7, woodDark, -1.0, 0.24, 0, bench);
+      box(0.16, 0.5, 0.7, woodDark, 1.0, 0.24, 0, bench);
+      obs.push({ minX: spot.x - 1.3, maxX: spot.x + 1.3, minZ: spot.z - 0.5, maxZ: spot.z + 0.5 });
+    }
+
+    // общий свет зала
+    g.add(new TH.HemisphereLight(th.light, 0x2a2116, 0.72));
+    const key = new TH.PointLight(0xffe4b8, 52, 32, 2);
+    key.position.set(0, WALL_H - 2, 0);
+    g.add(key);
+    const fill = new TH.PointLight(th.light, 16, 18, 2);
+    fill.position.set(0, 4.5, -ROOM_D / 2 + 3);
+    g.add(fill);
+
+    // дверь в следующий зал: проём, свет, наличник и табличка
+    const doorG = new TH.Group();
+    doorG.position.set(0, 0, -ROOM_D / 2 + 0.5);
+    g.add(doorG);
+    const nextHall = DATA.halls[index + 1];
+
+    const hole = new TH.Mesh(new TH.PlaneGeometry(3.0, 3.9), mat(0x0d0804, 0.95));
+    hole.position.set(0, 2.1, -0.02);
+    doorG.add(hole);
+
+    const portal = new TH.Mesh(new TH.PlaneGeometry(2.85, 3.8),
+      new TH.MeshBasicMaterial({ map: makePortalTexture(), transparent: true, opacity: 0.92, side: TH.DoubleSide, depthWrite: false }));
+    portal.position.set(0, 2.05, 0.03);
+    doorG.add(portal);
+
+    // наличник
+    box(0.3, 4.4, 0.4, gold, -1.65, 2.2, 0.06, doorG);
+    box(0.3, 4.4, 0.4, gold, 1.65, 2.2, 0.06, doorG);
+    box(3.9, 0.28, 0.42, gold, 0, 4.32, 0.06, doorG);
+
+    // табличка над дверью
+    const signMesh = new TH.Mesh(new TH.PlaneGeometry(4.4, 1.05),
+      new TH.MeshStandardMaterial({
+        map: makeDoorSignTexture(nextHall ? nextHall.title : "Выход из музея", nextHall ? nextHall.subtitle : "Спасибо за визит"),
+        roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.4
+      }));
+    signMesh.position.set(0, 4.95, 0.08);
+    doorG.add(signMesh);
+
+    // дублирующая табличка сбоку от проёма — её видно, даже если верх закрыт панелью
+    const plaque = new TH.Mesh(new TH.PlaneGeometry(2.5, 0.68),
+      new TH.MeshStandardMaterial({
+        map: makeDoorSignTexture(nextHall ? "→ " + nextHall.title : "Выход", nextHall ? "следующий зал" : ""),
+        roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.35
+      }));
+    plaque.position.set(3.15, 2.7, 0.12);
+    doorG.add(plaque);
+    const plaqueLight = new TH.PointLight(0xffe0b0, 5, 5, 2);
+    plaqueLight.position.set(3.15, 3.2, 1.0);
+    doorG.add(plaqueLight);
+
+    // подсветка входа и дорожка на полу
+    const doorLight = new TH.PointLight(0xffd9a0, 18, 14, 2);
+    doorLight.position.set(0, 3.2, 2.0);
+    doorG.add(doorLight);
+
+    const strip = new TH.Mesh(new TH.PlaneGeometry(3.4, 1.8),
+      new TH.MeshBasicMaterial({ color: 0xffcf8a, transparent: true, opacity: 0.2 }));
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(0, 0.02, 2.6);
+    doorG.add(strip);
+
+    doorInfo = { group: doorG, portal: portal };
+
+    if (hall.key === "graduates") addGraduatesDecor(g, obs);
+    g.userData = { obstacles: obs };
+    roomCache.set(index, g);
+    return g;
+  }
+
+  // ---------- стенд ----------
+  function makeStand(exhibit, x, z, faceYaw) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const wood = mat(0x3b2a1a, 0.75);
+
+    // каркас
+    box(3.0, 0.12, 0.16, wood, 0, 0.06, 0, g);
+    box(0.16, 3.4, 0.16, wood, -1.42, 1.7, 0, g);
+    box(0.16, 3.4, 0.16, wood, 1.42, 1.7, 0, g);
+    box(3.0, 0.14, 0.18, gold, 0, 3.44, 0, g);
+    box(3.0, 0.12, 0.18, wood, 0, 1.28, 0, g);
+
+    // фотография
+    const file = (exhibit.photos && exhibit.photos[0]) || null;
+    const ph = new TH.Mesh(new TH.PlaneGeometry(2.6, 1.85),
+      new TH.MeshStandardMaterial({
+        map: file ? photoTexture(file) : null,
+        color: file ? 0xffffff : 0xd9cbac,
+        roughness: 0.9
+      }));
+    ph.position.set(0, 2.32, 0.03);
+    g.add(ph);
+
+    // табличка
+    const plate = new TH.Mesh(new TH.PlaneGeometry(2.55, 0.48),
+      new TH.MeshStandardMaterial({ map: makeCaptionTexture(exhibit.title), roughness: 0.9 }));
+    plate.position.set(0, 0.98, 0.04);
+    g.add(plate);
+
+    // подсветка стенда
+    const lamp = new TH.PointLight(0xffe0b0, 6.5, 6, 2);
+    lamp.position.set(0, 3.6, 1.1);
+    g.add(lamp);
+    const glow = new TH.Mesh(new TH.PlaneGeometry(2.9, 0.1),
+      new TH.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35 }));
+    glow.position.set(0, 3.33, 0.08);
+    g.add(glow);
+
+    g.userData = { exhibitId: exhibit.id, kind: exhibit.kind, jump: exhibit.jump };
+    return g;
+  }
+
+  // ---------- круговая панорама «Хроника пожарной охраны» ----------
+  const eraTexCache = new Map();
+
+  function makeEraPhotoTexture(file) {
+    const key = "photo:" + file;
+    if (eraTexCache.has(key)) return eraTexCache.get(key);
+    const W = 512, H = 400;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    function paintMat() {
+      const grad = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      grad.addColorStop(0, "#e9dfc9");
+      grad.addColorStop(0.55, "#ded1b6");
+      grad.addColorStop(1, "#d0c0a0");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(140,110,62,.55)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.strokeStyle = "rgba(90,70,40,.18)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+    }
+
+    paintMat();
+    const tex = new TH.CanvasTexture(c);
+    tex.colorSpace = TH.SRGBColorSpace;
+    eraTexCache.set(key, tex);
+    const src = DATA.images[file];
+    if (src) {
+      const im = new Image();
+      im.onload = () => {
+        paintMat();
+        const s = Math.min((W - 34) / im.width, (H - 34) / im.height);
+        const w = im.width * s, h = im.height * s;
+        const x = (W - w) / 2, y = (H - h) / 2;
+        ctx.save();
+        ctx.shadowColor = "rgba(40,25,10,.4)";
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = "rgba(20,12,4,.6)";
+        ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+        ctx.restore();
+        ctx.drawImage(im, x, y, w, h);
+        ctx.strokeStyle = "rgba(120,92,48,.75)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+        tex.needsUpdate = true;
+      };
+      im.src = src;
+    }
+    return tex;
+  }
+
+  function makeEraEmblemTexture(seed) {
+    const key = "emblem" + (seed % 10);
+    if (eraTexCache.has(key)) return eraTexCache.get(key);
+    const W = 512, H = 380;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#2b1d0e");
+    bg.addColorStop(0.55, "#1d1408");
+    bg.addColorStop(1, "#120c05");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(190,155,90,.55)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+
+    const gx = W / 2 + Math.sin(seed * 1.7) * 8;
+    const gy = H * 0.54;
+    const glow = ctx.createRadialGradient(gx, gy + 10, 8, gx, gy + 10, 200);
+    glow.addColorStop(0, "rgba(255,196,96,.45)");
+    glow.addColorStop(0.45, "rgba(255,150,50,.15)");
+    glow.addColorStop(1, "rgba(120,60,20,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const flames = [
+      [0, 1.35], [-0.44, 0.95], [0.44, 0.95]
+    ];
+    for (const [dx, k] of flames) {
+      const h = 150 * k, w = 74 * k;
+      const cx = gx + dx * 82;
+      const baseY = gy + 96;
+      const tipY = baseY - h - Math.abs(dx) * 12;
+      const g = ctx.createLinearGradient(cx, baseY, cx, tipY);
+      g.addColorStop(0, "#a4551a");
+      g.addColorStop(0.45, "#e79a35");
+      g.addColorStop(0.8, "#ffd27a");
+      g.addColorStop(1, "rgba(255,236,190,.92)");
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.bezierCurveTo(cx - w, baseY - h * 0.35, cx - w * 0.55, tipY + h * 0.25, cx, tipY);
+      ctx.bezierCurveTo(cx + w * 0.55, tipY + h * 0.25, cx + w, baseY - h * 0.35, cx, baseY);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+
+    const t = new TH.CanvasTexture(c);
+    t.colorSpace = TH.SRGBColorSpace;
+    eraTexCache.set(key, t);
+    return t;
+  }
+
+  function makeYearTexture(year) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 150;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#1c1207"; ctx.fillRect(0, 0, 512, 150);
+    ctx.strokeStyle = "#a8894a"; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 504, 142);
+    ctx.fillStyle = "#e8c77a";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    let fs = 94;
+    ctx.font = "bold " + fs + "px Georgia, serif";
+    while (ctx.measureText(year).width > 440 && fs > 34) {
+      fs -= 4;
+      ctx.font = "bold " + fs + "px Georgia, serif";
+    }
+    ctx.fillText(year, 256, 80);
+    const t = new TH.CanvasTexture(c);
+    t.colorSpace = TH.SRGBColorSpace;
+    return t;
+  }
+
+  function makeEraTitleTexture(title) {
+    const W = 512, H = 178;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#efe4c8"; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#a8894a"; ctx.lineWidth = 5; ctx.strokeRect(3, 3, W - 6, H - 6);
+    ctx.fillStyle = "#22180c";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    let size = 30;
+    let lines = [];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      ctx.font = size + "px Georgia, serif";
+      lines = [];
+      let cur = "";
+      for (const word of title.split(" ")) {
+        const test = cur ? cur + " " + word : word;
+        if (ctx.measureText(test).width > W - 44 && cur) { lines.push(cur); cur = word; }
+        else cur = test;
+      }
+      if (cur) lines.push(cur);
+      if (lines.length <= 3 && lines.length * size * 1.2 < H - 26) break;
+      size -= 2;
+    }
+    const lh = size * 1.2;
+    let y = H / 2 - ((lines.length - 1) * lh) / 2;
+    for (const line of lines) { ctx.fillText(line, W / 2, y); y += lh; }
+    const t = new TH.CanvasTexture(c);
+    t.colorSpace = TH.SRGBColorSpace;
+    return t;
+  }
+
+  function makeChronicleBanner(text) {
+    const W = 1024, H = 160;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#241a0d");
+    grad.addColorStop(1, "#120c05");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#c2a05a"; ctx.lineWidth = 8; ctx.strokeRect(6, 6, W - 12, H - 12);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#efd9a2";
+    let fs = 62;
+    ctx.font = "bold " + fs + "px Georgia, serif";
+    while (ctx.measureText(text).width > W - 70 && fs > 26) {
+      fs -= 2;
+      ctx.font = "bold " + fs + "px Georgia, serif";
+    }
+    ctx.fillText(text, W / 2, H / 2 + 4);
+    const t = new TH.CanvasTexture(c);
+    t.colorSpace = TH.SRGBColorSpace;
+    return t;
+  }
+
+  function makeEraPanel(ex, x, z, yaw, seed) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    const wood = mat(0x3b2a1a, 0.72);
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+
+    box(1.98, 2.72, 0.14, wood, 0, 1.66, 0, g);
+    box(2.06, 0.12, 0.18, gold, 0, 3.06, 0, g);
+    box(1.3, 0.32, 0.5, mat(0x241a10, 0.8), 0, 0.16, 0, g);
+
+    const file = (ex.photos && ex.photos[0]) || null;
+    const ph = new TH.Mesh(new TH.PlaneGeometry(1.7, 1.33),
+      new TH.MeshStandardMaterial({ map: file ? makeEraPhotoTexture(file) : makeEraEmblemTexture(seed || 0), roughness: 0.9 }));
+    ph.position.set(0, 2.34, 0.09);
+    g.add(ph);
+
+    const yearPlate = new TH.Mesh(new TH.PlaneGeometry(1.72, 0.5),
+      new TH.MeshStandardMaterial({ map: makeYearTexture(ex.subtitle || ""), roughness: 0.85, emissive: 0x2a1c08, emissiveIntensity: 0.35 }));
+    yearPlate.position.set(0, 1.42, 0.09);
+    g.add(yearPlate);
+
+    const titlePlate = new TH.Mesh(new TH.PlaneGeometry(1.72, 0.6),
+      new TH.MeshStandardMaterial({ map: makeEraTitleTexture(ex.title || ""), roughness: 0.9 }));
+    titlePlate.position.set(0, 0.82, 0.09);
+    g.add(titlePlate);
+
+    g.userData = { exhibitId: ex.id, kind: ex.kind, circle: true };
+    return g;
+  }
+
+  let panoramaGroup = null;
+
+  function layoutPanorama(hallKey, bannerText) {
+    const g = new TH.Group();
+    const cx = 0, cz = -3.0;
+    const R = 4.5;
+    const list = DATA.exhibits.filter(e => e.circle && e.hall === hallKey);
+    const n = list.length;
+
+    // барабан в центре
+    const drum = new TH.Mesh(new TH.CylinderGeometry(3.4, 3.45, 3.2, 48), mat(0x2a1c10, 0.85));
+    drum.position.set(cx, 1.6, cz);
+    drum.receiveShadow = true;
+    g.add(drum);
+    const ring = new TH.Mesh(new TH.TorusGeometry(3.45, 0.09, 10, 48), mat(0xc2a05a, 0.4, 0.6));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(cx, 3.2, cz);
+    g.add(ring);
+
+    // круглый подиум на полу
+    const podium = new TH.Mesh(new TH.CircleGeometry(5.0, 56), mat(0x5a2a24, 0.95));
+    podium.rotation.x = -Math.PI / 2;
+    podium.position.set(cx, 0.014, cz);
+    g.add(podium);
+
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const x = cx + Math.sin(a) * R;
+      const z = cz + Math.cos(a) * R;
+      const p = makeEraPanel(list[i], x, z, a, i);
+      g.add(p);
+      standMeshes.push(p);
+    }
+
+    // вывеска над входной панелью
+    const banner = new TH.Mesh(new TH.PlaneGeometry(2.9, 0.45),
+      new TH.MeshStandardMaterial({ map: makeChronicleBanner(bannerText), roughness: 0.8, emissive: 0x1a1206, emissiveIntensity: 0.5 }));
+    banner.position.set(cx, 3.5, cz + R + 0.12);
+    g.add(banner);
+    const bannerLight = new TH.PointLight(0xffe0b0, 6, 5, 2);
+    bannerLight.position.set(cx, 3.9, cz + R + 1.1);
+    g.add(bannerLight);
+
+    // подсветка панорамы
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const lamp = new TH.PointLight(0xffe6bc, 7, 8, 2);
+      lamp.position.set(cx + Math.sin(a) * 4.4, 4.2, cz + Math.cos(a) * 4.4);
+      g.add(lamp);
+    }
+
+    obstacles.push({ minX: cx - 3.35, maxX: cx + 3.35, minZ: cz - 3.35, maxZ: cz + 3.35 });
+    scene.add(g);
+    panoramaGroup = g;
+  }
+
+  function makeKiosk() {
+    const g = new TH.Group();
+    g.position.set(7.0, 0, 11.4);
+    g.rotation.y = 0.6;
+    const wood = mat(0x4a2f1c, 0.7);
+    const gold = mat(0xc2a05a, 0.45, 0.5);
+    box(1.5, 0.16, 1.0, wood, 0, 0.9, 0, g);
+    box(0.18, 0.9, 0.18, wood, -0.6, 0.45, -0.35, g);
+    box(0.18, 0.9, 0.18, wood, 0.6, 0.45, -0.35, g);
+    box(0.18, 0.9, 0.18, wood, -0.6, 0.45, 0.35, g);
+    box(0.18, 0.9, 0.18, wood, 0.6, 0.45, 0.35, g);
+    // книга
+    box(1.1, 0.06, 0.72, mat(0x6b1f1f, 0.8), 0, 1.03, 0, g);
+    box(0.5, 0.03, 0.66, mat(0xf2e8d0, 0.9), -0.27, 1.06, 0, g).rotation.z = 0.04;
+    box(0.5, 0.03, 0.66, mat(0xf2e8d0, 0.9), 0.27, 1.06, 0, g).rotation.z = -0.04;
+    const glow = new TH.Mesh(new TH.CircleGeometry(1.1, 32),
+      new TH.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.14, side: TH.DoubleSide }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02;
+    g.add(glow);
+    const lamp = new TH.PointLight(0xffd9a0, 5, 5, 2);
+    lamp.position.set(0, 2.2, 0);
+    g.add(lamp);
+    g.userData = { kiosk: true };
+    return g;
+  }
+
+  // ---------- посетитель ----------
+  function buildVisitor() {
+    const g = new TH.Group();
+    const coat = mat(0x3a4a5c, 0.85);
+    const dark = mat(0x26313e, 0.85);
+    const skin = mat(0xe2b98f, 0.8);
+    const hair = mat(0x2a1c12, 0.9);
+
+    const legs = new TH.Group(); g.add(legs);
+    const legL = new TH.Group(); legL.position.set(-0.17, 0.78, 0); legs.add(legL);
+    const legR = new TH.Group(); legR.position.set(0.17, 0.78, 0); legs.add(legR);
+    for (const leg of [legL, legR]) {
+      const l = new TH.Mesh(geo.box, dark);
+      l.scale.set(0.2, 0.78, 0.22); l.position.y = -0.39;
+      leg.add(l);
+    }
+
+    const body = new TH.Group(); body.position.y = 0.78; g.add(body);
+    const torso = new TH.Mesh(geo.box, coat);
+    torso.scale.set(0.58, 0.8, 0.34); torso.position.y = 0.4;
+    body.add(torso);
+    const neck = new TH.Mesh(geo.cyl, skin);
+    neck.scale.set(0.09, 0.1, 0.09); neck.position.y = 0.86;
+    body.add(neck);
+    const head = new TH.Mesh(geo.sphere, skin);
+    head.scale.set(0.22, 0.25, 0.22); head.position.y = 1.07;
+    body.add(head);
+    const cap = new TH.Mesh(geo.sphere, hair);
+    cap.scale.set(0.23, 0.18, 0.23); cap.position.y = 1.16;
+    body.add(cap);
+
+    const armL = new TH.Group(); armL.position.set(-0.35, 0.74, 0); body.add(armL);
+    const armR = new TH.Group(); armR.position.set(0.35, 0.74, 0); body.add(armR);
+    for (const arm of [armL, armR]) {
+      const a = new TH.Mesh(geo.box, coat);
+      a.scale.set(0.15, 0.68, 0.16); a.position.y = -0.34;
+      arm.add(a);
+      const hand = new TH.Mesh(geo.sphere, skin);
+      hand.scale.setScalar(0.077); hand.position.y = -0.7;
+      arm.add(hand);
+    }
+
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.userData.parts = { legL, legR, armL, armR, body };
+    return g;
+  }
+
+  // ---------- сборка зала ----------
+  function layoutStands(index) {
+    standMeshes.forEach(s => s.parent && s.parent.remove(s));
+    standMeshes = [];
+    if (panoramaGroup) { scene.remove(panoramaGroup); panoramaGroup = null; }
+    const hall = DATA.halls[index];
+    const list = exhibitsOf(hall.key).filter(e => !e.circle);
+
+    // стенды стоят рядами ближе к проходу, чтобы их было видно от входа
+    const slots = [
+      { x: -6.6, z: -9.2, yaw: Math.PI / 2 },
+      { x: 6.6, z: -9.2, yaw: -Math.PI / 2 },
+      { x: -6.6, z: -3.6, yaw: Math.PI / 2 },
+      { x: 6.6, z: -3.6, yaw: -Math.PI / 2 },
+      { x: -6.6, z: 2.0, yaw: Math.PI / 2 },
+      { x: 6.6, z: 2.0, yaw: -Math.PI / 2 },
+      { x: -6.6, z: 7.6, yaw: Math.PI / 2 },
+      { x: 6.6, z: 7.6, yaw: -Math.PI / 2 },
+      { x: -8.6, z: 12.4, yaw: Math.PI / 2 },
+      { x: 8.6, z: 12.4, yaw: -Math.PI / 2 }
+    ];
+
+    list.forEach((ex, i) => {
+      let slot, scale = 1;
+      if (hall.key === "hall") {
+        // вестибюль: восемь обложек залов в ряд на стене у входа
+        slot = { x: -8.4 + (i % 8) * 2.4, z: 14.1, yaw: Math.PI };
+        scale = 0.74;
+      } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war" || hall.key === "cadets") {
+        // залы с панорамой: стенды у боковых стен, центр занимает ротонда
+        const spots = [
+          { x: -8.2, z: -9.6, yaw: Math.PI / 2 },
+          { x: 8.2, z: -9.6, yaw: -Math.PI / 2 },
+          { x: -8.2, z: 0.0, yaw: Math.PI / 2 },
+          { x: 8.2, z: 0.0, yaw: -Math.PI / 2 }
+        ];
+        slot = spots[i % spots.length];
+      } else if (hall.key === "memory") {
+        // зал славы: портреты по сторонам от постамента, лицом ко входу
+        const spots = [
+          { x: -5.4, z: -8.0, yaw: 0.15 },
+          { x: 5.4, z: -8.0, yaw: -0.15 },
+          { x: -5.4, z: 1.0, yaw: 0.15 },
+          { x: 5.4, z: 1.0, yaw: -0.15 },
+          { x: -9.2, z: 9.0, yaw: Math.PI / 2 }
+        ];
+        slot = spots[Math.min(i, spots.length - 1)];
+      } else {
+        slot = slots[i % slots.length];
+      }
+      const s = makeStand(ex, slot.x, slot.z, slot.yaw);
+      if (scale !== 1) s.scale.setScalar(scale);
+      scene.add(s);
+      standMeshes.push(s);
+      obstacles.push({
+        minX: slot.x - 1.1, maxX: slot.x + 1.1,
+        minZ: slot.z - 1.7, maxZ: slot.z + 1.7
+      });
+    });
+
+    if (hall.key === "history") layoutPanorama("history", "ХРОНИКА ПОЖАРНОЙ ОХРАНЫ · 1434–2011");
+    if (hall.key === "technique") layoutPanorama("technique", "ИСТОРИЯ ПОЖАРНОЙ ТЕХНИКИ · 1829–1998");
+    if (hall.key === "war") layoutPanorama("war", "ПОЖАРНЫЕ В ГОДЫ ВОЙНЫ · 1941–1945");
+    if (hall.key === "cadets") layoutPanorama("cadets", "КАДЕТЫ ШКОЛЫ № 7 · 2002 — НАШИ ДНИ");
+  }
+
+  // ---------- стена фотографий ----------
+  const WALL_PHOTOS = [
+    "img-005.jpg", "img-006.jpg", "img-007.jpg", "img-008.jpg",
+    "img-009.jpg", "img-010.jpg", "img-011.jpg", "img-014.jpg",
+    "img-015.jpg", "img-016.jpg", "img-017.jpg", "img-018.jpg",
+    "img-019.jpg", "img-020.jpg", "img-021.jpg"
+  ];
+
+  function makePhotoWall() {
+    const g = new TH.Group();
+    g.position.set(0, 0, -ROOM_D / 2 + 0.75);
+    const gold = mat(0xc2a05a, 0.4, 0.6);
+    const cardW = 2.3, cardH = 1.55, gapX = 0.34, gapY = 0.42;
+    const cols = 5, rows = 3;
+    const totalW = cols * cardW + (cols - 1) * gapX;
+    const totalH = rows * cardH + (rows - 1) * gapY;
+
+    g.add(new TH.Mesh(new TH.PlaneGeometry(totalW + 0.5, totalH + 0.5), mat(0x3a3128, 0.95)));
+    g.children[0].position.set(0, 2.55, -0.01);
+
+    WALL_PHOTOS.forEach((file, i) => {
+      const c = i % cols, r = Math.floor(i / cols);
+      const x = -totalW / 2 + cardW / 2 + c * (cardW + gapX);
+      const y = 2.55 + totalH / 2 - cardH / 2 - r * (cardH + gapY);
+      const frame = box(cardW + 0.14, cardH + 0.14, 0.07, gold, x, y, 0.06, g);
+      const pic = new TH.Mesh(new TH.PlaneGeometry(cardW, cardH),
+        new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.9 }));
+      pic.position.set(x, y, 0.11);
+      g.add(pic);
+    });
+
+    // верхняя подсветка
+    for (let i = 0; i < 3; i++) {
+      const lamp = new TH.PointLight(0xffe6bc, 7, 9, 2);
+      lamp.position.set(-6 + i * 6, 5.6, 0.8);
+      g.add(lamp);
+    }
+    g.userData = { galleryWall: true };
+    return g;
+  }
+
+  function mountHall(index) {    if (currentRoom) scene.remove(currentRoom);
+    state.hall = index;
+    currentRoom = buildHall(index);
+    scene.add(currentRoom);
+    obstacles = currentRoom.userData.obstacles.slice();
+    layoutStands(index);
+
+    // книга отзывов — только в вестибюле
+    if (DATA.halls[index].key === "hall") {
+      const k = makeKiosk();
+      scene.add(k);
+      standMeshes.push(k);
+      obstacles.push({ minX: -1.0, maxX: 1.0, minZ: 11.8, maxZ: 13.2 });
+    }
+
+    player.pos.set(0, 0, ROOM_D / 2 - 7.0);
+    player.yaw = 0;
+    camYaw = 0;
+    camPitch = 0;
+    state.visited.add(index);
+    renderHalls();
+    renderHud();
+  }
+
+  // ---------- HUD ----------
+  function renderHalls() {
+    const box = el("hallList");
+    box.innerHTML = "";
+    DATA.halls.forEach((h, i) => {
+      const d = document.createElement("div");
+      d.className = "hallrow" + (i === state.hall ? " now" : "") + (state.visited.has(i) && i !== state.hall ? " seen" : "");
+      d.innerHTML = '<span class="dot"></span><span>' + h.title + "</span>";
+      d.addEventListener("click", () => {
+        if (i === state.hall) return;
+        mountHall(i);
+      });
+      box.appendChild(d);
+    });
+  }
+
+  function renderHud() {
+    const h = DATA.halls[state.hall];
+    el("roomName").textContent = h.title;
+    el("roomSub").textContent = h.subtitle;
+  }
+
+  // ---------- взаимодействие ----------
+  function nearestTarget() {
+    let best = null, bestD = 2.6;
+    standMeshes.forEach(s => {
+      const dx = Math.abs(player.pos.x - s.position.x);
+      const dz = Math.abs(player.pos.z - s.position.z);
+      const d = Math.hypot(Math.max(0, dx - 1.2), Math.max(0, dz - 1.2));
+      if (d < bestD) { bestD = d; best = s; }
+    });
+    return best;
+  }
+
+  function openTarget(s) {
+    if (!s) return;
+    if (s.userData.kiosk) { openGuestBook(); return; }
+    if (s.userData.galleryWall) { openGalleryWall(); return; }
+    if (s.userData.jump != null) {
+      const target = s.userData.jump;
+      mountHall(target);
+      toast(DATA.halls[target].title, DATA.halls[target].subtitle, 2200);
+      return;
+    }
+    const ex = state.exhibits.find(e => e.id === s.userData.exhibitId);
+    if (ex) openExhibit(ex);
+  }
+
+  // ---------- модальные окна ----------
+  function showModal(html) {
+    el("modal").innerHTML = html;
+    el("overlay").classList.add("show");
+    state.phase = "modal";
+    for (const k in keys) keys[k] = false;
+  }
+  function closeModal() {
+    el("overlay").classList.remove("show");
+    state.phase = "play";
+  }
+
+  function openExhibit(ex) {
+    const photos = (ex.photos || []).filter(f => DATA.images[f]);
+    let idx = 0;
+    const shot = photos.length
+      ? '<div class="photoWrap"><img id="exPhoto" src="' + DATA.images[photos[0]] + '" alt=""><div class="photoNav">' +
+        (photos.length > 1 ? '<button id="prevPhoto">‹</button><button id="nextPhoto">›</button>' : '<span></span><span></span>') +
+        '</div></div>' +
+        (photos.length > 1 ? '<div class="thumbs">' + photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") + '</div>' : "")
+      : "";
+
+    showModal(
+      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники · " : ex.hall === "war" ? "Пожарные в годы войны · " : ex.hall === "cadets" ? "Кадеты школы № 7 · " : "Хроника пожарной охраны · ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал выпускников" : "Экспозиция") + '</div>' +
+      '<h2>' + esc(ex.title) + '</h2>' +
+      (ex.kind === "era" ? "" : '<div class="subtitle">' + esc(ex.subtitle || "") + '</div>') +
+      shot +
+      (ex.credit ? '<div class="credit">' + esc(ex.credit) + '</div>' : "") +
+      '<div class="text">' + esc(ex.text || "") + '</div>' +
+      '<div class="actions"><button class="act" id="btnCloseEx">Вернуться в зал</button>' +
+      (ex.userAdded ? '<button class="act danger" id="btnDeleteEx">Удалить из коллекции</button>' : "") +
+      '</div>'
+    );
+
+    function paint() {
+      const img = el("exPhoto");
+      if (img && photos[idx]) img.src = DATA.images[photos[idx]];
+      document.querySelectorAll(".thumbs img").forEach((im, i) => im.classList.toggle("on", i === idx));
+    }
+    if (el("prevPhoto")) el("prevPhoto").onclick = () => { idx = (idx - 1 + photos.length) % photos.length; paint(); };
+    if (el("nextPhoto")) el("nextPhoto").onclick = () => { idx = (idx + 1) % photos.length; paint(); };
+    document.querySelectorAll(".thumbs img").forEach(im => {
+      im.onclick = () => { idx = +im.dataset.i; paint(); };
+    });
+    el("btnCloseEx").onclick = closeModal;
+    if (el("btnDeleteEx")) el("btnDeleteEx").onclick = () => {
+      if (!confirm("Удалить экспонат «" + ex.title + "» из коллекции?")) return;
+      const list = loadUserExhibits().filter(e => e.id !== ex.id);
+      writeJSON(STORAGE_EXTRA, list);
+      state.exhibits = allExhibits();
+      closeModal();
+      mountHall(state.hall);
+      toast("Экспонат удалён", "", 1600);
+    };
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // ---------- книга отзывов ----------
+  function guestEntries() { return readJSON(STORAGE_GUEST, []); }
+
+  function openGalleryWall() {
+    const photos = WALL_PHOTOS.filter(f => DATA.images[f]);
+    showModal(
+      '<div class="cap">Зал VI · Стены памяти</div>' +
+      '<h2>Фотографии из фондов музея</h2>' +
+      '<div class="subtitle">Стенды собраны из фотографий музея: исторические кадры, техника и люди службы</div>' +
+      '<div class="photoWrap"><img id="gwMain" src="' + (DATA.images[photos[0]] || "") + '" alt=""></div>' +
+      '<div class="thumbs" id="gwThumbs">' +
+      photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") +
+      '</div>' +
+      '<div class="text">Всего на стене ' + photos.length + ' фотографий. Нажмите на снимок, чтобы рассмотреть его крупнее.\n\n' +
+      'Стену можно пополнить: кнопка «Пополнить коллекцию» — выберите зал «Стены памяти», добавьте название, описание и фотографию.</div>' +
+      '<div class="actions"><button class="act" id="gwClose">Вернуться в зал</button></div>'
+    );
+    const main = el("gwMain");
+    document.querySelectorAll("#gwThumbs img").forEach(im => {
+      im.onclick = () => {
+        main.src = DATA.images[photos[+im.dataset.i]];
+        document.querySelectorAll("#gwThumbs img").forEach(x => x.classList.toggle("on", x === im));
+      };
+    });
+    el("gwClose").onclick = closeModal;
+  }
+
+  function openGuestBook() {
+    const list = guestEntries();
+    const rows = list.length
+      ? list.slice().reverse().map(e =>
+          '<div class="gb-item"><div class="head">' + esc(e.name) + (e.from ? " · " + esc(e.from) : "") +
+          " · " + esc(e.date) + '</div><div class="body">' + esc(e.text) + '</div></div>').join("")
+      : '<div class="gb-empty">Пока записей нет. Станьте первым посетителем, оставившим отзыв.</div>';
+
+    showModal(
+      '<div class="cap">Вестибюль музея</div>' +
+      '<h2>Книга отзывов</h2>' +
+      '<div class="subtitle">Записи посетителей</div>' +
+      '<div class="gb-list">' + rows + '</div>' +
+      '<div class="field"><label>Ваше имя</label><input id="gbName" maxlength="60" placeholder="Имя и фамилия"></div>' +
+      '<div class="field"><label>Класс, школа или город</label><input id="gbFrom" maxlength="80" placeholder="Например, 9 «А», ССШ № 7"></div>' +
+      '<div class="field"><label>Отзыв</label><textarea id="gbText" maxlength="600" placeholder="Что запомнилось в музее"></textarea></div>' +
+      '<div class="actions"><button class="act" id="gbSend">Оставить запись</button>' +
+      '<button class="act ghost" id="gbExport">Скачать книгу</button>' +
+      '<button class="act ghost" id="gbClose">Вернуться в зал</button></div>'
+    );
+
+    el("gbSend").onclick = () => {
+      const name = el("gbName").value.trim();
+      const from = el("gbFrom").value.trim();
+      const text = el("gbText").value.trim();
+      if (!name || !text) { toast("Заполните имя и отзыв", "", 1800); return; }
+      const now = new Date();
+      const date = now.toLocaleDateString("ru-RU") + " " + now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      const entries = guestEntries();
+      entries.push({ name, from, text, date });
+      if (writeJSON(STORAGE_GUEST, entries)) {
+        toast("Спасибо!", "Запись добавлена в книгу отзывов", 2200);
+        openGuestBook();
+      }
+    };
+    el("gbExport").onclick = () => {
+      const entries = guestEntries();
+      const content = "Книга отзывов виртуального музея пожарного дела\nМБОУ ССШ № 7, г. Камышин\n\n" +
+        entries.map(e => `[${e.date}] ${e.name}${e.from ? ", " + e.from : ""}\n${e.text}\n`).join("\n");
+      download("kniga-otzyvov-muzeya.txt", content);
+    };
+    el("gbClose").onclick = closeModal;
+  }
+
+  function download(name, text) {
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+
+  // ---------- пополнение коллекции ----------
+  function openAddExhibit() {
+    const hallOptions = DATA.halls.map((h, i) =>
+      '<option value="' + h.key + '"' + (i === state.hall ? " selected" : "") + '>' + esc(h.title) + "</option>").join("");
+    showModal(
+      '<div class="cap">Фонды музея</div>' +
+      '<h2>Пополнить коллекцию</h2>' +
+      '<div class="subtitle">Новый экспонат появится в выбранном зале на стенде</div>' +
+      '<div class="field"><label>Зал</label><select id="addHall">' + hallOptions + '</select></div>' +
+      '<div class="field"><label>Название экспоната</label><input id="addTitle" maxlength="90" placeholder="Например, пожарный ствол"></div>' +
+      '<div class="field"><label>Подпись</label><input id="addSub" maxlength="120" placeholder="Раздел, год, дар музею"></div>' +
+      '<div class="field"><label>Описание</label><textarea id="addText" maxlength="3000" placeholder="Что это за предмет и чем он важен"></textarea></div>' +
+      '<div class="field"><label>Фотография</label><input id="addPhoto" type="file" accept="image/*"></div>' +
+      '<div class="actions"><button class="act" id="addSave">Добавить в коллекцию</button>' +
+      '<button class="act ghost" id="addExport">Скачать коллекцию</button>' +
+      '<button class="act ghost" id="addImport">Загрузить коллекцию</button>' +
+      '<button class="act ghost" id="addClose">Закрыть</button></div>' +
+      '<input type="file" id="importFile" accept="application/json" style="display:none">'
+    );
+
+    el("addSave").onclick = () => {
+      const title = el("addTitle").value.trim();
+      const text = el("addText").value.trim();
+      const hallKey = el("addHall").value;
+      const subtitle = el("addSub").value.trim();
+      if (!title || !text) { toast("Нужны название и описание", "", 2000); return; }
+      const finish = (dataUrl) => {
+        const list = loadUserExhibits();
+        const id = "user-" + Date.now().toString(36);
+        let photoName = null;
+        if (dataUrl) {
+          photoName = id;
+          DATA.images[photoName] = dataUrl;
+        }
+        list.push({
+          id: id,
+          hall: hallKey,
+          kind: "stand",
+          title: title,
+          subtitle: subtitle,
+          text: text,
+          photos: photoName ? [photoName] : [],
+          userAdded: true
+        });
+        if (!writeJSON(STORAGE_EXTRA, list)) return;
+        state.exhibits = allExhibits();
+        closeModal();
+        mountHall(Math.max(0, DATA.halls.findIndex(h => h.key === hallKey)));
+        toast("Экспонат добавлен", "Стенд установлен в зале", 2200);
+      };
+
+      const file = el("addPhoto").files && el("addPhoto").files[0];
+      if (!file) { finish(null); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 900;
+          const scale = Math.min(1, max / img.width, max / img.height);
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * scale);
+          cv.height = Math.round(img.height * scale);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          finish(cv.toDataURL("image/jpeg", 0.75));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    el("addExport").onclick = () => {
+      const payload = { museum: DATA.museum.title, exhibits: loadUserExhibits(), images: {} };
+      loadUserExhibits().forEach(e => (e.photos || []).forEach(p => {
+        if (DATA.images[p] && p.indexOf("user-") === 0) payload.images[p] = DATA.images[p];
+      }));
+      download("kollekciya-muzeya.json", JSON.stringify(payload, null, 1));
+    };
+
+    el("addImport").onclick = () => el("importFile").click();
+    el("importFile").onchange = () => {
+      const f = el("importFile").files && el("importFile").files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const obj = JSON.parse(r.result);
+          const incoming = Array.isArray(obj.exhibits) ? obj.exhibits : [];
+          if (!incoming.length) throw new Error("нет экспонатов");
+          DB: {
+            const list = loadUserExhibits();
+            const ids = new Set(list.map(x => x.id));
+            incoming.forEach(e => {
+              if (!e || !e.id || ids.has(e.id)) return;
+              list.push(e); ids.add(e.id);
+              (e.photos || []).forEach(p => {
+                if (obj.images && obj.images[p] && !DATA.images[p]) DATA.images[p] = obj.images[p];
+              });
+            });
+            writeJSON(STORAGE_EXTRA, list);
+          }
+          state.exhibits = allExhibits();
+          closeModal();
+          mountHall(state.hall);
+          toast("Коллекция загружена", "Экспонатов: " + incoming.length, 2400);
+        } catch (err) {
+          toast("Не удалось прочитать файл", err.message, 2400);
+        }
+      };
+      r.readAsText(f);
+    };
+
+    el("addClose").onclick = closeModal;
+  }
+
+  function openHelp() {
+    showModal(
+      '<div class="cap">Помощь</div><h2>Как осматривать музей</h2>' +
+      '<div class="text">' +
+      "Мышью: щёлкните по полу — появится светящаяся метка, второй щелчок перенесёт вас в эту точку. Щелчок по стенду сразу подводит к нему и открывает карточку экспоната. Мышь с зажатой кнопкой — поворот камеры, колесо — приближение.\n\n" +
+      "Подойдите к стенду с подсветкой: внизу появится подсказка, нажмите E — откроется карточка экспоната с фотографиями и описанием.\n\n" +
+      "Вестибюль: у тумбы с книгой можно оставить отзыв и скачать книгу отзывов.\n\n" +
+      "Коллекция: кнопка «Пополнить коллекцию» добавляет новый стенд в выбранный зал. Экспонаты хранятся в браузере этого компьютера; кнопки «Скачать коллекцию» и «Загрузить коллекцию» переносят их на другой компьютер.\n\n" +
+      "Дверь в конце зала ведёт в следующий зал. Слева можно вернуться в уже открытые залы." +
+      '</div><div class="actions"><button class="act" id="helpClose">Понятно</button></div>'
+    );
+    el("helpClose").onclick = closeModal;
+  }
+
+  // ---------- движение ----------
+  function collide(nx, nz) {
+    const halfW = ROOM_W / 2 - 0.9, halfD = ROOM_D / 2 - 0.9;
+    nx = Math.max(-halfW, Math.min(halfW, nx));
+    nz = Math.max(-halfD, Math.min(halfD, nz));
+    const r = 0.5;
+    for (const o of obstacles) {
+      const cx = Math.max(o.minX, Math.min(nx, o.maxX));
+      const cz = Math.max(o.minZ, Math.min(nz, o.maxZ));
+      const dx = nx - cx, dz = nz - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < r * r) {
+        if (d2 > 1e-6) {
+          const d = Math.sqrt(d2);
+          nx = cx + (dx / d) * r;
+          nz = cz + (dz / d) * r;
+        } else {
+          const left = Math.abs(nx - o.minX), right = Math.abs(o.maxX - nx);
+          const top = Math.abs(nz - o.minZ), bottom = Math.abs(o.maxZ - nz);
+          const m = Math.min(left, right, top, bottom);
+          if (m === left) nx = o.minX - r;
+          else if (m === right) nx = o.maxX + r;
+          else if (m === top) nz = o.minZ - r;
+          else nz = o.maxZ + r;
+        }
+      }
+    }
+    return [nx, nz];
+  }
+
+  const EYE = 1.62;
+  let bobT = 0;
+
+  function updateCamera(dt) {
+    const bob = Math.sin(bobT) * 0.022;
+    camera.position.set(player.pos.x, EYE + bob, player.pos.z);
+    camera.rotation.order = "YXZ";
+    camera.rotation.y = camYaw;
+    camera.rotation.x = camPitch;
+  }
+
+  function step(dt) {
+    if (state.phase !== "play") return;
+    // переход к отмеченной точке
+    if (walkSeg) {
+      const wdx = walkSeg.x - player.pos.x;
+      const wdz = walkSeg.z - player.pos.z;
+      const wdist = Math.hypot(wdx, wdz);
+      if (wdist < 0.14) {
+        player.pos.x = walkSeg.x;
+        player.pos.z = walkSeg.z;
+        const st = walkSeg.stand;
+        walkSeg = null;
+        if (st) setTimeout(() => openTarget(st), 120);
+      } else {
+        const k = Math.min(1, (8.5 * dt) / wdist);
+        player.pos.x += wdx * k;
+        player.pos.z += wdz * k;
+        bobT += dt * 10;
+      }
+      updateCamera(dt);
+      return;
+    }
+
+    const fwd = ((keys["ArrowUp"] || keys["KeyW"]) ? 1 : 0) - ((keys["ArrowDown"] || keys["KeyS"]) ? 1 : 0);
+    const strafe = ((keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0));
+    const turn = ((keys["ArrowLeft"] || keys["KeyQ"]) ? 1 : 0) - ((keys["ArrowRight"] || keys["KeyR"]) ? 1 : 0);
+    if (turn) camYaw += turn * dt * 1.9;
+
+    const f = new TH.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+    const r = new TH.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    const move = new TH.Vector3().addScaledVector(f, fwd).addScaledVector(r, strafe);
+    const moving = move.lengthSq() > 0.0001;
+
+    if (moving) {
+      move.normalize();
+      const [cx, cz] = collide(player.pos.x + move.x * 3.1 * dt, player.pos.z + move.z * 3.1 * dt);
+      player.pos.x = cx; player.pos.z = cz;
+      bobT += dt * 9;
+    } else {
+      bobT += dt * 1.2;
+    }
+    player.yaw = camYaw;
+
+    // подсветка ближайшего стенда
+    const near = nearestTarget();
+    standMeshes.forEach(s => {
+      if (!s.userData || s.userData.kiosk) return;
+      const on = s === near;
+      s.children.forEach(ch => {
+        if (ch.material && ch.material.emissive && ch.material.emissiveIntensity !== undefined && ch.material.emissiveIntensity < 0.4) {
+          ch.material.emissiveIntensity = on ? 0.5 : 0.05;
+        }
+      });
+    });
+    el("hint").innerHTML = pendingPoint
+      ? "Точка отмечена — щёлкните ещё раз, чтобы перейти"
+      : (near
+        ? (near.userData.kiosk ? "Клик по тумбе или <kbd>E</kbd> — книга отзывов" : "Клик по стенду или <kbd>E</kbd> — изучить экспонат")
+        : "Кликните по полу — метка, второй клик — переход · клик по стенду — подойти");
+
+    const dzDoor = Math.abs(player.pos.z - (-ROOM_D / 2 + 2.2));
+    const nearDoor = dzDoor < 3.2 && Math.abs(player.pos.x) < 3.2;
+    if (nearDoor) {
+      const next = DATA.halls[state.hall + 1];
+      el("hint").innerHTML = next
+        ? 'Дверь в зал: <b>' + next.title + '</b> — войдите в проём'
+        : 'Выход из музея';
+    }
+
+    // переход в следующий зал
+    if (state.hall < DATA.halls.length - 1) {
+      const dz = Math.abs(player.pos.z - (-ROOM_D / 2 + 1.5));
+      if (dz < 1.4 && Math.abs(player.pos.x) < 1.8) {
+        const next = state.hall + 1;
+        mountHall(next);
+        toast(DATA.halls[next].title, DATA.halls[next].subtitle, 2400);
+      }
+    }
+    if (currentRoom && currentRoom.userData.billboard) {
+      const bb = currentRoom.userData.billboard;
+      bb.rotation.y = Math.atan2(camera.position.x - bb.position.x, camera.position.z - bb.position.z);
+    }
+    if (currentRoom && currentRoom.userData.flame) {
+      const fl = currentRoom.userData.flame;
+      const wp = new TH.Vector3();
+      fl.getWorldPosition(wp);
+      fl.rotation.y = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z);
+    }
+    updateCamera(dt);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    updateFlame();
+    if (markerGlow && markerGlow.visible) {
+      const ms = 1 + Math.sin(performance.now() * 0.006) * 0.08;
+      markerMesh.scale.set(ms, ms, 1);
+      markerGlow.material.opacity = 0.26 + Math.sin(performance.now() * 0.004) * 0.12;
+    }
+    if (!paused) step(dt);
+    else updateCamera(dt);
+    renderer.render(scene, camera);
+  }
+
+  // ---------- ввод ----------
+  // ---------- выбор точки мышью ----------
+  let markerMesh = null, markerGlow = null;
+  let pendingPoint = null;
+  let walkSeg = null;
+  const raycaster = new TH.Raycaster();
+
+  function ensureMarker() {
+    if (markerMesh) return;
+    markerGlow = new TH.Mesh(new TH.CircleGeometry(0.55, 32),
+      new TH.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.35, side: TH.DoubleSide }));
+    markerGlow.rotation.x = -Math.PI / 2;
+    markerGlow.position.y = 0.03;
+    markerMesh = new TH.Mesh(new TH.RingGeometry(0.42, 0.56, 36),
+      new TH.MeshBasicMaterial({ color: 0xffe1a0, transparent: true, opacity: 0.95, side: TH.DoubleSide }));
+    markerMesh.rotation.x = -Math.PI / 2;
+    markerMesh.position.y = 0.035;
+    markerGlow.add(markerMesh);
+    markerGlow.visible = false;
+    scene.add(markerGlow);
+  }
+
+  function showMarker(x, z) {
+    ensureMarker();
+    markerGlow.position.set(x, 0.03, z);
+    markerGlow.visible = true;
+  }
+
+  function hideMarker() {
+    if (markerGlow) markerGlow.visible = false;
+  }
+
+  function pickStand(cx, cy) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new TH.Vector2(
+      ((cx - rect.left) / rect.width) * 2 - 1,
+      -((cy - rect.top) / rect.height) * 2 + 1
+    );
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(standMeshes, true);
+    for (const h of hits) {
+      let obj = h.object;
+      while (obj && !(obj.userData && (obj.userData.exhibitId || obj.userData.kiosk))) obj = obj.parent;
+      if (obj && obj.userData) return obj;
+    }
+    return null;
+  }
+
+  function pickFloor(cx, cy) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new TH.Vector2(
+      ((cx - rect.left) / rect.width) * 2 - 1,
+      -((cy - rect.top) / rect.height) * 2 + 1
+    );
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    raycaster.setFromCamera(ndc, camera);
+    const plane = new TH.Plane(new TH.Vector3(0, 1, 0), 0);
+    const point = new TH.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, point)) return null;
+    const limX = ROOM_W / 2 - 1.1, limZ = ROOM_D / 2 - 1.1;
+    let x = Math.max(-limX, Math.min(limX, point.x));
+    let z = Math.max(-limZ, Math.min(limZ, point.z));
+    const res = collide(x, z);
+    return { x: res[0], z: res[1] };
+  }
+
+  function approachPoint(stand) {
+    const sp = stand.position;
+    let dx, dz;
+    if (stand.userData && stand.userData.circle) {
+      // панели панорамы смотрят наружу — подходить нужно с внешней стороны кольца
+      dx = Math.sin(stand.rotation.y);
+      dz = Math.cos(stand.rotation.y);
+    } else {
+      dx = -sp.x; dz = -sp.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.001) { dx = 0; dz = 1; } else { dx /= len; dz /= len; }
+    }
+    const res = collide(sp.x + dx * 2.1, sp.z + dz * 2.1);
+    return { x: res[0], z: res[1] };
+  }
+
+  function startWalk(x, z, stand) {
+    walkSeg = { x: x, z: z, stand: stand || null };
+    hideMarker();
+    pendingPoint = null;
+  }
+
+  function handleSceneClick(cx, cy) {
+    if (state.phase !== "play") return;
+    if (pendingPoint) {
+      startWalk(pendingPoint.x, pendingPoint.z, pendingPoint.stand);
+      return;
+    }
+    const stand = pickStand(cx, cy);
+    if (stand) {
+      const p = approachPoint(stand);
+      pendingPoint = { x: p.x, z: p.z, stand: stand };
+      showMarker(p.x, p.z);
+      return;
+    }
+    const p = pickFloor(cx, cy);
+    if (p) {
+      pendingPoint = { x: p.x, z: p.z, stand: null };
+      showMarker(p.x, p.z);
+    }
+  }
+
+  function bindInput() {
+    const CODES = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyR", "KeyE", "Space"];
+    function isText(t) {
+      if (!t || !t.tagName) return false;
+      return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable;
+    }
+    function codeOf(e) {
+      if (e.code) return e.code;
+      const map = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD", q: "KeyQ", r: "KeyR", e: "KeyE",
+        "ц": "KeyW", "ф": "KeyA", "ы": "KeyS", "в": "KeyD", "й": "KeyQ", "к": "KeyR", "у": "KeyE",
+        arrowup: "ArrowUp", arrowdown: "ArrowDown", arrowleft: "ArrowLeft", arrowright: "ArrowRight" };
+      return map[(e.key || "").toLowerCase()] || (e.key || "");
+    }
+    window.addEventListener("keydown", e => {
+      if (isText(e.target) || isText(document.activeElement)) { if (e.key === "Escape") closeModal(); return; }
+      const code = codeOf(e);
+      if (CODES.includes(code)) e.preventDefault();
+      keys[code] = true;
+      if (code === "KeyE" && !e.repeat && state.phase === "play") openTarget(nearestTarget());
+      if (e.key === "Escape") { pendingPoint = null; hideMarker(); closeModal(); }
+    });
+    window.addEventListener("keyup", e => { if (isText(e.target)) return; keys[codeOf(e)] = false; });
+    window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+    const canvas = renderer.domElement;
+    let dragStart = null;
+
+    canvas.addEventListener("mousedown", e => {
+      if (paused) return;
+      cameraDragging = true;
+      dragStart = { x: e.clientX, y: e.clientY };
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener("mouseup", e => {
+      cameraDragging = false;
+      if (paused || !dragStart) return;
+      const moved = Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y);
+      dragStart = null;
+      if (moved < 6) handleSceneClick(e.clientX, e.clientY);
+    });
+
+    let hoverAt = 0;
+    window.addEventListener("mousemove", e => {
+      if (paused) return;
+      if (cameraDragging) {
+        const dx = e.clientX - lastMouse.x, dy = e.clientY - lastMouse.y;
+        lastMouse = { x: e.clientX, y: e.clientY };
+        camYaw -= dx * 0.005;
+        camPitch = Math.max(-1.05, Math.min(1.05, camPitch - dy * 0.004));
+        return;
+      }
+      const now = performance.now();
+      if (now - hoverAt > 120 && state.phase === "play") {
+        hoverAt = now;
+        canvas.style.cursor = pickStand(e.clientX, e.clientY) ? "pointer" : "crosshair";
+      }
+    });
+
+    canvas.addEventListener("wheel", e => { camDist = Math.max(3.4, Math.min(12, camDist + e.deltaY * 0.004)); }, { passive: true });
+  }
+
+  // ---------- запуск ----------
+  function detectWebGL() {
+    try { if (document.createElement("canvas").getContext("webgl2")) return 2; } catch (e) {}
+    try { if (document.createElement("canvas").getContext("webgl")) return 1; } catch (e) {}
+    return 0;
+  }
+  function fail(text) {
+    const s = el("start");
+    s.style.display = "flex";
+    s.innerHTML = '<div class="card panel"><h1>Не удалось запустить 3D</h1><p>' + text + '</p></div>';
+  }
+
+  function init() {
+    const gl = detectWebGL();
+    if (!gl) { fail("Браузер не даёт доступ к WebGL. Включите аппаратное ускорение или откройте файл в Chrome / Edge / Firefox."); return; }
+    try {
+      const RC = (gl === 2 || !TH.WebGL1Renderer) ? TH.WebGLRenderer : TH.WebGL1Renderer;
+      renderer = new RC({ antialias: true, powerPreference: "high-performance" });
+    } catch (err) {
+      fail("Видеодрайвер не создал WebGL-контекст. Причина: " + err.message);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = TH.PCFSoftShadowMap;
+    renderer.outputColorSpace = TH.SRGBColorSpace;
+    renderer.toneMapping = TH.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    el("app").appendChild(renderer.domElement);
+
+    scene = new TH.Scene();
+    scene.background = new TH.Color(0x120e09);
+    scene.fog = new TH.Fog(0x120e09, 26, 54);
+
+    camera = new TH.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
+    clock = new TH.Clock();
+
+    const sun = new TH.DirectionalLight(0xfff0d0, 0.55);
+    sun.position.set(5, 14, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+    sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+    sun.shadow.camera.far = 50;
+    sun.shadow.bias = -0.0009;
+    scene.add(sun);
+
+    state.exhibits = allExhibits();
+
+    mountHall(0);
+    bindInput();
+
+    el("beginBtn").onclick = beginMuseum;
+    ready = true;
+    const beginBtn = el("beginBtn");
+    if (beginBtn) { beginBtn.textContent = "Войти в музей"; beginBtn.disabled = false; }
+    const note = el("loadNote");
+    if (note) note.textContent = "";
+    if (beginRequested) beginMuseum();
+    el("btnGuest").onclick = () => openGuestBook();
+    el("btnAdd").onclick = () => openAddExhibit();
+    el("btnHelp").onclick = openHelp;
+    el("overlay").addEventListener("mousedown", e => { if (e.target === el("overlay")) closeModal(); });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.__museum = {
+      state, player, step, mountHall, openExhibit, openGuestBook, closeModal, DATA, renderer,
+      look: (dyaw, dpitch) => {
+        camYaw += dyaw;
+        camPitch = Math.max(-1.05, Math.min(1.05, camPitch + (dpitch || 0)));
+      },
+      press: (code, on) => { keys[code] = !!on; },
+      click: handleSceneClick,
+      pending: () => pendingPoint,
+      walk: () => walkSeg,
+      marker: () => !!(markerGlow && markerGlow.visible),
+      cam: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ry: camera.rotation.y, rx: camera.rotation.x }),
+      dbgStand: (cx, cy) => {
+        const r = renderer.domElement.getBoundingClientRect();
+        const nd = new TH.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+        raycaster.setFromCamera(nd, camera);
+        const hits = raycaster.intersectObjects(standMeshes, true);
+        if (!hits.length) return { hits: 0, count: standMeshes.length };
+        const h = hits[0];
+        const wp = new TH.Vector3();
+        h.object.getWorldPosition(wp);
+        return { hits: hits.length, dist: +h.distance.toFixed(2), point: { x: +h.point.x.toFixed(2), y: +h.point.y.toFixed(2), z: +h.point.z.toFixed(2) }, obj: h.object.type, objPos: { x: +wp.x.toFixed(2), z: +wp.z.toFixed(2) }, count: standMeshes.length };
+      },
+      project: (x, y, z) => {
+        camera.updateMatrixWorld(true);
+        camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+        const v = new TH.Vector3(x, y, z).project(camera);
+        const r = renderer.domElement.getBoundingClientRect();
+        return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, ok: v.z < 1 };
+      },
+      ray: (cx, cy) => {
+        const r = renderer.domElement.getBoundingClientRect();
+        const nd = new TH.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+        raycaster.setFromCamera(nd, camera);
+        const d = raycaster.ray.direction;
+        return { x: +d.x.toFixed(3), y: +d.y.toFixed(3), z: +d.z.toFixed(3) };
+      }
+    };
+    animate();
+  }
+
+  init();
+})();
+</script>
+<script src="assets/mobile.js"></script>
+</body>
+</html>

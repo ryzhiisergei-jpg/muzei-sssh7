@@ -1,0 +1,243 @@
+﻿/* Мобильное управление и адаптивный интерфейс виртуального музея.
+   Подключается только в версии для сайта; сам решает, нужен ли он. */
+(function () {
+  "use strict";
+
+  var isTouch = ("ontouchstart" in window) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var m = window.__museum;
+  if (!m) return;
+
+  var css = [
+    "body { overscroll-behavior: none; }",
+    ".mobile-only { display: none; }",
+    /* компактный интерфейс на узких экранах */
+    "@media (max-width: 900px) {",
+    "  #hud { top: 8px; left: 50%; transform: translateX(-50%); min-width: 0; width: calc(100% - 68px); padding: 6px 10px 7px; }",
+    "  #hud .cap { display: none; }",
+    "  #hud .room { font-size: 15px; margin-top: 0; }",
+    "  #hud .sub { font-size: 10.5px; }",
+    "  #halls { display: none; }",
+    "  #halls.open { display: block; top: 56px; left: 8px; width: 244px; max-height: 76vh; overflow: auto; z-index: 44; }",
+    "  #tools { top: 56px; left: 50%; right: auto; transform: translateX(-50%); width: auto; padding: 5px; display: flex; gap: 6px; z-index: 31; }",
+    "  #tools button { font-size: 10.5px; padding: 6px 10px; margin: 0; white-space: nowrap; }",
+    "  #tools .note { display: none; }",
+    "  #hint { display: none; }",
+    "  .mobile-only { display: flex; }",
+    "  #start .coverbar { padding: 12px 14px 14px; }",
+    "  #start button.begin { font-size: 16px; padding: 12px 26px; }",
+    "  #start .keys { font-size: 11px; }",
+    "}",
+    /* кнопки управления */
+    "#mmMenu { position: absolute; top: 8px; left: 8px; z-index: 42; width: 40px; height: 40px; padding: 0; display: none;",
+    "  align-items: center; justify-content: center; font-size: 18px; line-height: 1; color: #f0e2c2;",
+    "  background: linear-gradient(180deg, rgba(46,38,28,.94), rgba(26,21,15,.95));",
+    "  border: 1px solid #b99a55; border-radius: 10px; cursor: pointer; }",
+    "@media (max-width: 900px) { #mmMenu { display: flex; } }",
+    "#mmPad { position: absolute; inset: auto 0 0 0; z-index: 30; display: none; pointer-events: none; }",
+    "#mmPad.on { display: block; }",
+    "#mmPad .grp { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 10px; pointer-events: auto; }",
+    "#mmPad .left { left: 14px; flex-direction: column; }",
+    "#mmPad .right { right: 14px; flex-direction: column; align-items: flex-end; }",
+    "#mmPad .row { display: flex; gap: 10px; }",
+    ".mmBtn { width: 56px; height: 56px; border-radius: 14px; border: 1px solid rgba(201,162,74,.75);",
+    "  background: rgba(22,17,11,.72); color: #f3e6c8; font-size: 22px; line-height: 1;",
+    "  display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;",
+    "  touch-action: none; -webkit-tap-highlight-color: transparent; }",
+    ".mmBtn.wide { width: 74px; font-size: 15px; letter-spacing: .04em; }",
+    ".mmBtn:active, .mmBtn.pressed { background: rgba(201,162,74,.35); transform: scale(.96); }",
+    "#mmTip { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 31;",
+    "  padding: 8px 14px; border-radius: 10px; font-size: 12.5px; color: #f0e2c2; text-align: center; max-width: 280px;",
+    "  background: rgba(22,17,11,.82); border: 1px solid rgba(201,162,74,.55); pointer-events: none;",
+    "  opacity: 0; transition: opacity .35s; }",
+    "#mmTip.show { opacity: 1; }",
+    "canvas { touch-action: none; }",
+    "body.mm-modal #tools, body.mm-modal #halls { display: none !important; }",
+    "/* пока открыта карточка — панели управления не мешают */",
+    "#overlay.show ~ #mmPad, #overlay.show ~ #mmMenu, #overlay.show ~ #mmTip { display: none !important; }",
+    "@media (max-width: 900px) {",
+    "  .modal { padding: 16px 16px 18px; width: 100%; max-height: 88vh; }",
+    "  .modal h2 { font-size: 19px; }",
+    "  .modal .text { font-size: 14px; line-height: 1.62; }",
+    "  .modal .actions { flex-direction: column; gap: 8px; }",
+    "  .modal .actions .act { width: 100%; }",
+    "}"
+  ].join("\n");
+
+  var style = document.createElement("style");
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  var coarse = window.innerWidth <= 900 || isTouch;
+
+  if (coarse) {
+    var keysLine = document.querySelector("#start .keys");
+    if (keysLine) keysLine.innerHTML = "<b>Палец</b> — осмотреться · <b>касание пола</b> — идти · <b>E</b> — изучить экспонат";
+
+  }
+
+  // кнопка меню залов (на узких экранах)
+  var menuBtn = document.createElement("button");
+  menuBtn.id = "mmMenu";
+  menuBtn.type = "button";
+  menuBtn.setAttribute("aria-label", "Залы музея");
+  menuBtn.textContent = "☰";
+  document.body.appendChild(menuBtn);
+  menuBtn.addEventListener("click", function () {
+    var halls = document.getElementById("halls");
+    if (halls) halls.classList.toggle("open");
+  });
+
+  // панель кнопок для сенсорных экранов
+  var pad = document.createElement("div");
+  pad.id = "mmPad";
+  pad.innerHTML =
+    '<div class="grp left">' +
+    '  <div class="row"><button class="mmBtn" data-key="ArrowUp" aria-label="Идти вперёд">↑</button></div>' +
+    '  <div class="row"><button class="mmBtn" data-key="ArrowDown" aria-label="Идти назад">↓</button></div>' +
+    '</div>' +
+    '<div class="grp right">' +
+    '  <div class="row">' +
+    '    <button class="mmBtn" data-key="ArrowLeft" aria-label="Повернуть влево">⟲</button>' +
+    '    <button class="mmBtn" data-key="ArrowRight" aria-label="Повернуть вправо">⟳</button>' +
+    '  </div>' +
+    '  <div class="row"><button class="mmBtn wide" data-key="KeyE" aria-label="Изучить экспонат">E</button></div>' +
+    '</div>';
+  document.body.appendChild(pad);
+
+  var tip = document.createElement("div");
+  tip.id = "mmTip";
+  tip.textContent = "Проведите пальцем — осмотреться. Коснитесь пола — идти, второй раз — шаг.";
+  document.body.appendChild(tip);
+
+  function showTip() {
+    tip.classList.add("show");
+    setTimeout(function () { tip.classList.remove("show"); }, 6000);
+  }
+
+  var touchBound = false;
+
+  function enableTouch() {
+    if (!coarse || touchBound) return;
+    pad.classList.add("on");
+    var canvas = document.querySelector("#app canvas");
+    if (!canvas) { setTimeout(enableTouch, 300); return; }
+    touchBound = true;
+
+    // облегчаем графику на телефонах
+    try {
+      if (m.renderer) {
+        m.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        if (m.renderer.shadowMap) m.renderer.shadowMap.enabled = false;
+      }
+    } catch (e) {}
+
+    var start = null, moved = false, lastX = 0, lastY = 0;
+
+    canvas.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) return;
+      var t = e.touches[0];
+      start = { x: t.clientX, y: t.clientY, t: Date.now() };
+      lastX = t.clientX; lastY = t.clientY; moved = false;
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener("touchmove", function (e) {
+      if (e.touches.length !== 1 || !start) return;
+      var t = e.touches[0];
+      var dx = t.clientX - lastX, dy = t.clientY - lastY;
+      lastX = t.clientX; lastY = t.clientY;
+      if (Math.abs(t.clientX - start.x) > 8 || Math.abs(t.clientY - start.y) > 8) moved = true;
+      if (m.look) m.look(-dx * 0.0045, -dy * 0.0038);
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener("touchend", function (e) {
+      if (!start) return;
+      var dt = Date.now() - start.t;
+      var pt = start;
+      start = null;
+      if (!moved && dt < 450 && m.click) {
+        if (m.state && m.state.phase === "play") m.click(pt.x, pt.y);
+      }
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener("touchcancel", function () { start = null; }, { passive: true });
+
+    showTip();
+  }
+
+  // кнопки: держим «виртуальную клавишу», пока палец на кнопке
+  Array.prototype.forEach.call(pad.querySelectorAll(".mmBtn"), function (btn) {
+    var code = btn.getAttribute("data-key");
+    function down(e) {
+      e.preventDefault();
+      btn.classList.add("pressed");
+      if (code === "KeyE") {
+        window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "e", bubbles: true }));
+        window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE", key: "e", bubbles: true }));
+      } else if (m.press) {
+        m.press(code, true);
+      }
+    }
+    function up(e) {
+      if (e) e.preventDefault();
+      btn.classList.remove("pressed");
+      if (code !== "KeyE" && m.press) m.press(code, false);
+    }
+    btn.addEventListener("touchstart", down, { passive: false });
+    btn.addEventListener("touchend", up, { passive: false });
+    btn.addEventListener("touchcancel", up, { passive: false });
+    btn.addEventListener("mousedown", down);
+    btn.addEventListener("mouseup", up);
+    btn.addEventListener("mouseleave", up);
+  });
+
+  // тап по кнопке меню не должен прокручивать страницу
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+
+  // при открытии карточки сворачиваем меню залов
+  var overlayEl = document.getElementById("overlay");
+  var hallsPanel = document.getElementById("halls");
+  if (overlayEl && hallsPanel && window.MutationObserver) {
+    new MutationObserver(function () {
+      var open = overlayEl.classList.contains("show");
+      if (open) hallsPanel.classList.remove("open");
+      document.body.classList.toggle("mm-modal", open);
+    }).observe(overlayEl, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  // своя подсказка «как управлять» для телефона
+  function openMobileHelp() {
+    var modal = document.getElementById("modal");
+    if (!modal) return;
+    modal.innerHTML =
+      '<div class="cap">Помощь</div>' +
+      '<h2>Как осматривать музей</h2>' +
+      '<div class="text">Проведите пальцем по экрану — осмотреться. Кнопки ⟲ ⟳ поворачивают камеру, ↑ ↓ — идут вперёд и назад.\n\n' +
+      'Коснитесь пола: появится светящаяся метка, второе касание перенесёт вас в это место.\n\n' +
+      'Коснитесь стенда — подойдёте к нему, и откроется карточка экспоната. То же делает кнопка E внизу справа.\n\n' +
+      'Меню ☰ слева вверху — список залов, книга отзывов и пополнение коллекции.\n\n' +
+      'Дверь в конце зала ведёт в следующий зал.</div>' +
+      '<div class="actions"><button class="act" id="mmHelpOk">Понятно</button></div>';
+    overlayEl.classList.add("show");
+    m.state.phase = "modal";
+    var ok = document.getElementById("mmHelpOk");
+    if (ok) ok.onclick = function () { m.closeModal(); };
+  }
+
+  if (coarse) {
+    var helpBtn = document.getElementById("btnHelp");
+    if (helpBtn) {
+      helpBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openMobileHelp();
+      }, true);
+    }
+  }
+
+  if (document.readyState === "complete") enableTouch();
+  else window.addEventListener("load", enableTouch);
+  setTimeout(enableTouch, 1200);
+})();
