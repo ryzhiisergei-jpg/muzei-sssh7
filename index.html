@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxhwwckz"></script>
+<script src="data.js?v=mxjbe57o"></script>
 <script>
 (function () {
   "use strict";
@@ -218,6 +218,7 @@
   const roomCache = new Map();
   let obstacles = [];
   let standMeshes = [];
+  let figureSprites = [];
   let currentRoom = null;
   let doorInfo = null;
 
@@ -469,6 +470,141 @@
     ctx.font = "30px Georgia, serif";
     ctx.fillText("МБОУ ССШ № 7 · город Камышин", 512, 172);
     return new TH.CanvasTexture(c);
+  }
+
+  // эпиграф-стела о профессии пожарного (синий градиент, облака/лучи, пламя, золотой курсив)
+  function makeQuoteTexture(text) {
+    const W = 1024, H = 1536;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    // вертикальный градиент неба: светло-голубой -> синий -> тёмно-синий
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#7ba4d0");
+    grad.addColorStop(0.3, "#2f63a8");
+    grad.addColorStop(0.62, "#1e4b8f");
+    grad.addColorStop(1, "#0a2450");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+    // лучи света из-за облаков (3-4 расходящихся, полупрозрачные)
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.22; ctx.fillStyle = "#dceeff";
+    for (const ray of [-240, -60, 110, 300]) {
+      const cx = W / 2 + ray;
+      ctx.beginPath();
+      ctx.moveTo(cx - 70, -20);
+      ctx.lineTo(cx + 70, -20);
+      ctx.lineTo(cx + 230, H * 0.32);
+      ctx.lineTo(cx - 230, H * 0.32);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // облака в верхней части (15-20%): белые с серыми тенями
+    for (const cl of [
+      [140, 150, 170, 48], [360, 185, 200, 60], [620, 150, 180, 52],
+      [820, 180, 170, 50], [990, 140, 140, 44], [510, 215, 170, 46]
+    ]) {
+      // тень облака
+      ctx.save();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = "#4a5f86";
+      cloud(ctx, cl[0] + 12, cl[1] + 14, cl[2], cl[3]);
+      ctx.restore();
+      // облако
+      ctx.save();
+      ctx.globalAlpha = 0.9; ctx.fillStyle = "#ffffff";
+      cloud(ctx, cl[0], cl[1], cl[2], cl[3]);
+      ctx.restore();
+    }
+
+    // языки пламени в нижней части (75-100%): оранжево-жёлтые с тёмными тенями
+    ctx.save();
+    const flameTop = H * 0.75;
+    const flameGrad = ctx.createLinearGradient(0, H * 0.74, 0, H);
+    flameGrad.addColorStop(0, "rgba(255,215,0,0)");
+    flameGrad.addColorStop(0.5, "#ffb533");
+    flameGrad.addColorStop(1, "#ff6a00");
+    ctx.fillStyle = flameGrad;
+    const tongue = (baseX, amp) => {
+      ctx.beginPath();
+      ctx.moveTo(baseX - 10, H + 5);
+      ctx.lineTo(baseX - 8, flameTop + 40 + amp * 0.2);
+      ctx.lineTo(baseX - 2, flameTop + 28 + amp * 0.5);
+      ctx.lineTo(baseX + 4, flameTop + 42 + amp * 0.15);
+      ctx.lineTo(baseX + 10, H + 5);
+      ctx.closePath();
+      ctx.fill();
+    };
+    for (let i = 0; i < 16; i++) {
+      const bx = (i / 15) * W;
+      tongue(bx, (Math.sin(i * 1.7) + 1) * 40);
+    }
+    // яркие жёлтые блики поверх пламени
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,215,0,0.7)";
+    for (let i = 1; i < 16; i += 2) {
+      const bx = (i / 15) * W;
+      tongue(bx, (Math.sin(i * 1.7) + 1) * 24);
+    }
+    ctx.restore();
+
+    // тонкая тёмная рамка и крепёжные точки по периметру
+    ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+    ctx.fillStyle = "#14161a";
+    const rivets = [];
+    for (const rx of [10, W / 2, W - 10]) {
+      rivets.push([rx, 10], [rx, H - 10]);
+    }
+    rivets.push([10, H / 2], [W - 10, H / 2]);
+    for (const [rx, ry] of rivets) {
+      ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // цитата: золотой курсив с тёмной обводкой, по центру
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const words = text.split(" ");
+    const lines = [];
+    let line = "", maxW = W - 200, size = 74;
+    function fit() {
+      for (const w of words) {
+        const t = (line ? line + " " : "") + w;
+        if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+        else line = t;
+      }
+      lines.push(line);
+    }
+    ctx.font = "italic " + size + "px Georgia, serif";
+    fit();
+    while ((lines.length > 8 || lines.some(l => ctx.measureText(l).width > maxW)) && size > 44) {
+      size -= 3; lines.length = 0; line = ""; ctx.font = "italic " + size + "px Georgia, serif"; fit();
+    }
+    const lh = size * 1.18;
+    let y = H * 0.44 - (lines.length - 1) * lh / 2;
+    ctx.font = "italic " + size + "px Georgia, serif";
+    for (const l of lines) {
+      ctx.lineWidth = Math.max(4, size * 0.16);
+      ctx.strokeStyle = "rgba(8,16,34,.9)";
+      ctx.strokeText(l, W / 2, y);
+      ctx.fillStyle = "#f5c542";
+      ctx.fillText(l, W / 2, y);
+      y += lh;
+    }
+    return new TH.CanvasTexture(c);
+  }
+
+  function cloud(ctx, x, y, w, h) {
+    ctx.beginPath();
+    ctx.arc(x - w * 0.28, y, h * 0.5, Math.PI, Math.PI * 1.5);
+    ctx.arc(x - w * 0.08, y - h * 0.28, h * 0.55, Math.PI, Math.PI * 1.42);
+    ctx.arc(x + w * 0.16, y - h * 0.16, h * 0.5, Math.PI * 0.85, Math.PI * 1.35);
+    ctx.arc(x + w * 0.34, y, h * 0.42, Math.PI * 1.3, Math.PI * 0.5);
+    ctx.arc(x + w * 0.12, y + h * 0.16, h * 0.44, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function makeCaptionTexture(title) {
@@ -1009,6 +1145,184 @@
     return g;
   }
 
+  // центральный мемориальный стенд зала памяти — высокая стела за памятником
+  function makeMemoryWall(exhibit, x, z, faceYaw) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const wood = mat(0x2e1e10, 0.8);
+
+    // высокая стела (задняя панель) и каркас — умеренной высоты
+    box(3.6, 0.16, 0.22, wood, 0, 0.08, 0, g);
+    box(0.22, 4.0, 0.22, wood, -1.7, 2.0, 0, g);
+    box(0.22, 4.0, 0.22, wood, 1.7, 2.0, 0, g);
+    box(3.6, 0.18, 0.24, gold, 0, 4.06, 0, g);
+    // тёмная панель-фон фотографии
+    const back = new TH.Mesh(new TH.PlaneGeometry(3.4, 3.4),
+      new TH.MeshStandardMaterial({ color: 0x1a130b, roughness: 0.85 }));
+    back.position.set(0, 2.1, -0.02);
+    g.add(back);
+
+    // фотография выше — над силуэтом скульптуры
+    const file = (exhibit.photos && exhibit.photos[0]) || null;
+    const ph = new TH.Mesh(new TH.PlaneGeometry(2.6, 1.9),
+      new TH.MeshStandardMaterial({
+        map: file ? photoTexture(file) : null,
+        color: file ? 0xffffff : 0xd9cbac,
+        roughness: 0.9
+      }));
+    ph.position.set(0, 2.9, 0.03);
+    g.add(ph);
+
+    // золотая табличка с названием зала
+    const plate = new TH.Mesh(new TH.PlaneGeometry(3.2, 0.5),
+      new TH.MeshStandardMaterial({ map: makeCaptionTexture(exhibit.title), roughness: 0.9 }));
+    plate.position.set(0, 1.0, 0.04);
+    g.add(plate);
+
+    // подсветка стелы
+    const lamp = new TH.PointLight(0xffe0b0, 7, 7, 2);
+    lamp.position.set(0, 3.4, 1.6);
+    g.add(lamp);
+    const glow = new TH.Mesh(new TH.PlaneGeometry(3.4, 0.12),
+      new TH.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35 }));
+    glow.position.set(0, 3.95, 0.09);
+    g.add(glow);
+
+    g.userData = { exhibitId: exhibit.id, kind: exhibit.kind, jump: exhibit.jump };
+    return g;
+  }
+
+  // эпиграф-стела на стойке (вестибюль): панель с цитатой о профессии пожарного
+  const QUOTE_TEXTS = [
+    "Пожарный — это тот, кто идёт туда, откуда бегут все остальные.",
+    "Спасая других, он не думает о себе — в этом и есть подвиг пожарного.",
+    "Огонь не пощадит слабого, но отступит перед смелым и умелым.",
+    "В службе пожарного нет мелочей: от секунды промедления зависит жизнь.",
+    "Настоящее мужество — рисковать собой ради жизни другого человека."
+  ];
+
+  function makeQuoteStele(text, x, z, faceYaw, scale) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    if (scale) g.scale.setScalar(scale);
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const wood = mat(0x2a1c10, 0.8);
+
+    // вертикальная панель
+    const panel = new TH.Mesh(new TH.PlaneGeometry(2.6, 3.6),
+      new TH.MeshStandardMaterial({ map: makeQuoteTexture(text), roughness: 0.85, side: TH.DoubleSide }));
+    panel.position.set(0, 2.0, 0);
+    g.add(panel);
+
+    // каркас
+    box(0.16, 3.9, 0.18, wood, -1.3, 2.0, 0, g);
+    box(0.16, 3.9, 0.18, wood, 1.3, 2.0, 0, g);
+    box(2.7, 0.16, 0.18, gold, 0, 3.98, 0, g);
+    box(2.7, 0.14, 0.2, wood, 0, 0.06, 0, g);
+
+    // подсветка
+    const lamp = new TH.PointLight(0xffe0b0, 5.5, 6, 2);
+    lamp.position.set(0, 3.6, 1.0);
+    g.add(lamp);
+
+    g.userData = { quoteStele: true };
+    return g;
+  }
+
+  // узкий высокий баннер-стенд с готовым изображением (для чтения на ходу)
+  function makeBannerStele(file, x, z, faceYaw, w, h) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const wood = mat(0x2a1c10, 0.8);
+
+    const panel = new TH.Mesh(new TH.PlaneGeometry(w, h),
+      new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.85, side: TH.DoubleSide }));
+    panel.position.set(0, h / 2 + 0.12, 0);
+    g.add(panel);
+
+    // каркас
+    box(0.18, h + 0.5, 0.2, wood, -(w / 2 + 0.08), (h / 2 + 0.12) + 0.02, 0, g);
+    box(0.18, h + 0.5, 0.2, wood, (w / 2 + 0.08), (h / 2 + 0.12) + 0.02, 0, g);
+    box(w + 0.3, 0.18, 0.22, gold, 0, h + 0.38, 0, g);
+    box(w + 0.3, 0.16, 0.22, wood, 0, 0.08, 0, g);
+
+    const lamp = new TH.PointLight(0xffe0b0, 5.5, 6, 2);
+    lamp.position.set(0, h * 0.6, 1.0);
+    g.add(lamp);
+
+    g.userData = { quoteStele: true };
+    return g;
+  }
+
+  // фигура-спрайт (прозрачный огонёк пожарного), поворачивается к посетителю
+  function makeFigSprite(file, x, z, h) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    const tex = photoTexture(file);
+    const pl = new TH.Mesh(
+      new TH.PlaneGeometry(h * 0.5, h),
+      new TH.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.3,
+        depthWrite: false,
+        side: TH.DoubleSide
+      })
+    );
+    pl.position.y = h / 2;
+    g.add(pl);
+    // подгоняем ширину под реальное соотношение сторон картинки (аспект высота/ширина = r)
+    const loadImg = new Image();
+    const url = DATA.images[file];
+    loadImg.onload = () => {
+      const r = loadImg.height / loadImg.width;       // >1 для высокой фигуры
+      const wantW = h / r;                            // правильная ширина = высота / аспект
+      pl.scale.x = Math.max(0.2, Math.min(4, wantW / (h * 0.5)));
+    };
+    if (url) loadImg.src = url;
+    // мягкая тень под ногами
+    const sh = new TH.Mesh(new TH.CircleGeometry(h * 0.16, 28),
+      new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.015;
+    g.add(sh);
+    g.userData = { figureSprite: true };
+    return g;
+  }
+
+  // фигура на постаменте-подиуме (для встречи у входа)
+  function makePodiumFig(file, x, z, h) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const stone = mat(0xd9d2c2, 0.7);
+    const granite = mat(0x6a5160, 0.8, 0.1);
+
+    // ступень-подиум
+    box(1.9, 0.18, 1.9, stone, 0, 0.09, 0, g);
+    box(1.55, 0.42, 1.55, granite, 0, 0.39, 0, g);
+    box(1.68, 0.14, 1.68, gold, 0, 0.62, 0, g);
+
+    // фигура стоит на подиуме
+    const fig = makeFigSprite(file, 0, 0.66, h);
+    g.add(fig);
+
+    // мягкая тень на подиуме под ногами
+    const sh = new TH.Mesh(new TH.CircleGeometry(h * 0.18, 28),
+      new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.set(0, 0.67, 0);
+    g.add(sh);
+
+    g.userData = { figureSprite: fig, podium: true };
+    return g;
+  }
+
   // ---------- круговая панорама «Хроника пожарной охраны» ----------
   const eraTexCache = new Map();
 
@@ -1361,6 +1675,8 @@
   function layoutStands(index) {
     standMeshes.forEach(s => s.parent && s.parent.remove(s));
     standMeshes = [];
+    figureSprites.forEach(f => scene.remove(f));
+    figureSprites = [];
     if (panoramaGroup) { scene.remove(panoramaGroup); panoramaGroup = null; }
     const hall = DATA.halls[index];
     const list = exhibitsOf(hall.key).filter(e => !e.circle);
@@ -1382,9 +1698,8 @@
     list.forEach((ex, i) => {
       let slot, scale = 1;
       if (hall.key === "hall") {
-        // вестибюль: восемь обложек залов в ряд на стене у входа
-        slot = { x: -8.4 + (i % 8) * 2.4, z: 14.1, yaw: Math.PI };
-        scale = 0.74;
+        // вестибюль: обложки залов не рисуем — навигация через меню слева
+        return;
       } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war" || hall.key === "cadets") {
         // залы с панорамой: стенды у боковых стен, центр занимает ротонда
         const spots = [
@@ -1401,21 +1716,55 @@
           { x: 5.4, z: -8.0, yaw: -0.15 },
           { x: -5.4, z: 1.0, yaw: 0.15 },
           { x: 5.4, z: 1.0, yaw: -0.15 },
-          { x: -9.2, z: 9.0, yaw: Math.PI / 2 }
+          { x: 0, z: -11.5, yaw: 0 }
         ];
         slot = spots[Math.min(i, spots.length - 1)];
       } else {
         slot = slots[i % slots.length];
       }
-      const s = makeStand(ex, slot.x, slot.z, slot.yaw);
+      const s = (hall.key === "memory" && ex.id === "mem-wall")
+        ? makeMemoryWall(ex, slot.x, slot.z, slot.yaw)
+        : makeStand(ex, slot.x, slot.z, slot.yaw);
       if (scale !== 1) s.scale.setScalar(scale);
       scene.add(s);
       standMeshes.push(s);
-      obstacles.push({
-        minX: slot.x - 1.1, maxX: slot.x + 1.1,
-        minZ: slot.z - 1.7, maxZ: slot.z + 1.7
-      });
+      obstacles.push((hall.key === "memory" && ex.id === "mem-wall")
+        ? { minX: slot.x - 1.9, maxX: slot.x + 1.9, minZ: slot.z - 1.9, maxZ: slot.z + 1.9 }
+        : { minX: slot.x - 1.1, maxX: slot.x + 1.1, minZ: slot.z - 1.7, maxZ: slot.z + 1.7 });
     });
+
+    // вестибюль: узкие баннеры-стелы + фигуры пожарных вдоль прохода
+    if (hall.key === "hall") {
+      const STELES = ["stele-1.png", "stele-2.png", "stele-3.png", "stele-4.png", "stele-5.png", "stele-6.png"];
+      const bw = 2.2, bh = 5.6;
+      const left = [
+        { x: -8.3, z: -3, yaw: 0.75 },
+        { x: -8.3, z: 2, yaw: 0.75 },
+        { x: -8.3, z: 7, yaw: 0.75 }
+      ];
+      const right = [
+        { x: 8.3, z: -3, yaw: -0.75 },
+        { x: 8.3, z: 2, yaw: -0.75 },
+        { x: 8.3, z: 7, yaw: -0.75 }
+      ];
+      const spots = [];
+      left.forEach((s, i) => { if (i < 3) spots.push(s); });
+      right.forEach((s, i) => { if (i + 3 < 6) spots.push({ x: s.x, z: s.z, yaw: s.yaw }); });
+      STELES.forEach((f, i) => {
+        const sp = spots[i];
+        if (!sp) return;
+        const s = makeBannerStele(f, sp.x, sp.z, sp.yaw, bw, bh);
+        scene.add(s); standMeshes.push(s);
+        obstacles.push({ minX: sp.x - 1.3, maxX: sp.x + 1.3, minZ: sp.z - 2.0, maxZ: sp.z + 2.0 });
+      });
+
+      // фигура П_1 (у входа в следующий зал) на постаменте
+      figureSprites.length = 0;
+      const pf = makePodiumFig("fig-1.png", 6.5, -13.4, 4.0);
+      scene.add(pf);
+      figureSprites.push(pf);
+      obstacles.push({ minX: 5.6, maxX: 7.4, minZ: -14.3, maxZ: -12.5 });
+    }
 
     if (hall.key === "history") layoutPanorama("history", "ХРОНИКА ПОЖАРНОЙ ОХРАНЫ · 1434–2011");
     if (hall.key === "technique") layoutPanorama("technique", "ИСТОРИЯ ПОЖАРНОЙ ТЕХНИКИ · 1829–1998");
@@ -1918,6 +2267,10 @@
       const bb = currentRoom.userData.billboard;
       bb.rotation.y = Math.atan2(camera.position.x - bb.position.x, camera.position.z - bb.position.z);
     }
+    for (const fs of figureSprites) {
+      const spin = (fs.userData && fs.userData.figureSprite) ? fs.userData.figureSprite : fs;
+      spin.rotation.y = Math.atan2(camera.position.x - spin.position.x, camera.position.z - spin.position.z);
+    }
     if (currentRoom && currentRoom.userData.flame) {
       const fl = currentRoom.userData.flame;
       const wp = new TH.Vector3();
@@ -2228,7 +2581,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxhwwckz"></script>
+<script src="assets/mobile.js?v=mxjbe57o"></script>
 </body>
 </html>
 
