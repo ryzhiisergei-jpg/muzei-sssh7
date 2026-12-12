@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxkbu15i"></script>
+<script src="data.js?v=mxkeq0gm"></script>
 <script>
 (function () {
   "use strict";
@@ -1797,6 +1797,9 @@
       } else if (hall.key === "det9") {
         // зал «9 отряд ФПС»: стенд отряда — на заднюю стену, ПСЧ — вдоль дорожки (общий блок)
         return;
+      } else if (hall.key === "equipment" || hall.key === "graduates") {
+        // залы «Экипировка и экспонаты» и «Выпускники»: стенды расставляются в общем блоке вдоль дорожки
+        return;
       } else if (hall.key === "memory") {
         // зал славы: портреты по сторонам от постамента, лицом ко входу
         const spots = [
@@ -1852,6 +1855,11 @@
       scene.add(pf);
       figureSprites.push(pf);
       obstacles.push({ minX: 5.6, maxX: 7.4, minZ: -14.3, maxZ: -12.5 });
+
+      // баннер «Виртуальный музей · Огнеборцы» — стенд по центру задней стены вестибюля
+      const vb = makeBannerStele("vestibule-banner.jpg", 0, 13.4, Math.PI, 4.4, 2.95);
+      scene.add(vb); standMeshes.push(vb);
+      obstacles.push({ minX: -2.4, maxX: 2.4, minZ: 12.4, maxZ: 14.4 });
     }
 
     // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
@@ -1942,6 +1950,46 @@
           const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
           scene.add(p); standMeshes.push(p);
           obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        }
+      });
+    }
+
+    // зал «Экипировка и экспонаты»: стенды вдоль дорожки под углом (все обычные, не панорамы)
+    if (hall.key === "equipment") {
+      const stands = exhibitsOf("equipment").filter(e => !e.circle); // 7 стендов
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [11, 10, 7, 6, 3, 2, -1];
+      stands.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (-1 - i);
+        if (i % 2 === 0) {
+          const p = makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        } else {
+          const p = makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        }
+      });
+    }
+
+    // зал «Выпускники»: стенды вдоль дорожки под углом (портреты и стенды — все обычные)
+    if (hall.key === "graduates") {
+      const stands = exhibitsOf("graduates").filter(e => !e.circle); // 7 стендов
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [11, 10, 7, 6, 3, 2, -1];
+      stands.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (-1 - i);
+        if (i % 2 === 0) {
+          const p = makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        } else {
+          const p = makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
         }
       });
     }
@@ -2784,7 +2832,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxkbu15i"></script>
+<script src="assets/mobile.js?v=mxkeq0gm"></script>
 </body>
 </html>
 
