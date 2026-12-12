@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxk8qi7e"></script>
+<script src="data.js?v=mxkbu15i"></script>
 <script>
 (function () {
   "use strict";
@@ -1782,17 +1782,20 @@
       if (hall.key === "hall") {
         // вестибюль: обложки залов не рисуем — навигация через меню слева
         return;
-      } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war") {
-        // залы с панорамой: стенды у боковых стен, центр занимает ротонда
-        const spots = [
-          { x: -8.2, z: -9.6, yaw: Math.PI / 2 },
-          { x: 8.2, z: -9.6, yaw: -Math.PI / 2 },
-          { x: -8.2, z: 0.0, yaw: Math.PI / 2 },
-          { x: 8.2, z: 0.0, yaw: -Math.PI / 2 }
-        ];
-        slot = spots[i % spots.length];
+      } else if (hall.key === "war") {
+        // зал «Пожарные в годы войны»: все стенды расставляются в общем блоке вдоль дорожки
+        return;
+      } else if (hall.key === "history") {
+        // зал «История пожарной охраны России»: все стенды расставляются в общем блоке вдоль дорожки
+        return;
+      } else if (hall.key === "technique") {
+        // зал «История пожарной техники»: тематические стенды убраны, панорама — вдоль дорожки
+        return;
       } else if (hall.key === "cadets") {
         // зал «Мы кадеты»: все стенды расставляются в общем блоке вдоль дорожки
+        return;
+      } else if (hall.key === "det9") {
+        // зал «9 отряд ФПС»: стенд отряда — на заднюю стену, ПСЧ — вдоль дорожки (общий блок)
         return;
       } else if (hall.key === "memory") {
         // зал славы: портреты по сторонам от постамента, лицом ко входу
@@ -1851,10 +1854,6 @@
       obstacles.push({ minX: 5.6, maxX: 7.4, minZ: -14.3, maxZ: -12.5 });
     }
 
-    if (hall.key === "history") layoutPanorama("history", "ХРОНИКА ПОЖАРНОЙ ОХРАНЫ · 1434–2011");
-    if (hall.key === "technique") layoutPanorama("technique", "ИСТОРИЯ ПОЖАРНОЙ ТЕХНИКИ · 1829–1998");
-    if (hall.key === "war") layoutPanorama("war", "ПОЖАРНЫЕ В ГОДЫ ВОЙНЫ · 1941–1945");
-
     // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
     if (hall.key === "cadets") {
       const theme = exhibitsOf("cadets").filter(e => !e.circle);   // 4 тематических
@@ -1880,6 +1879,99 @@
       const es = makeEmblemStand("school-emblem.png", 0, 13.4, Math.PI);
       scene.add(es); standMeshes.push(es);
       obstacles.push({ minX: -1.4, maxX: 1.4, minZ: 12.4, maxZ: 14.4 });
+    }
+
+    // зал «История пожарной техники»: панорама tec-* вдоль дорожки слева и справа, по хронологии
+    if (hall.key === "technique") {
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "technique"); // 12 панелей
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      // слева — нечётные, справа — чётные, от задней стены (+z) к двери (-z) по хронологии
+      const zs = [12, 11, 8, 7, 4, 3, 0, -1, -4, -5, -8, -9, -12, -13, -14];
+      kron.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        if (i % 2 === 0) {
+          const p = makeEraPanel(ex, lx, z, leftYaw, i);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - 1.4, maxX: lx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
+        } else {
+          const p = makeEraPanel(ex, rx, z, rightYaw, i);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - 1.4, maxX: rx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
+        }
+      });
+    }
+
+    // зал «История пожарной охраны России»: все стенды (тематические + эпохи) вдоль дорожки одной строкой
+    if (hall.key === "history") {
+      const theme = exhibitsOf("history").filter(e => !e.circle);   // 4 тематических
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "history"); // 13 панелей эпох
+      const all = theme.concat(kron); // 17 стендов
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [13, 12, 9, 8, 5, 4, 1, 0, -3, -4, -7, -8, -11, -12, -13, -14, -15];
+      all.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        if (i % 2 === 0) {
+          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        } else {
+          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        }
+      });
+    }
+
+    // зал «Пожарные в годы войны»: все стенды (тематические + панели) вдоль дорожки одной строкой
+    if (hall.key === "war") {
+      const theme = exhibitsOf("war").filter(e => !e.circle);   // 2 тематических
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "war"); // 10 панелей
+      const all = theme.concat(kron); // 12 стендов
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [13, 12, 9, 8, 5, 4, 1, 0, -3, -4, -7, -8];
+      all.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        if (i % 2 === 0) {
+          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        } else {
+          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        }
+      });
+    }
+
+    // зал «9 отряд ФПС»: стенд отряда на заднюю стену, ПСЧ — вдоль дорожки под углом
+    if (hall.key === "det9") {
+      const otryad = DATA.exhibits.find(e => e.id === "det9");
+      const psch = exhibitsOf("det9").filter(e => e.id !== "det9");
+      // стенд отряда — по центру задней стены (z=+13.4), лицом в зал
+      if (otryad) {
+        const s = makeStand(otryad, 0, 13.4, Math.PI);
+        scene.add(s); standMeshes.push(s);
+        obstacles.push({ minX: -1.5, maxX: 1.5, minZ: 12.3, maxZ: 14.5 });
+      }
+      // ПСЧ-части вдоль дорожки слева/справа, в шахматном порядке
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [10, 9, 6, 5, 2, 1, -2, -3, -6];
+      psch.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (-6 - i);
+        if (i % 2 === 0) {
+          const p = makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        } else {
+          const p = makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        }
+      });
     }
   }
 
@@ -2692,7 +2784,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxk8qi7e"></script>
+<script src="assets/mobile.js?v=mxkbu15i"></script>
 </body>
 </html>
 
