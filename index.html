@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxkeq0gm"></script>
+<script src="data.js?v=mxkmzvok"></script>
 <script>
 (function () {
   "use strict";
@@ -253,6 +253,21 @@
     tex.colorSpace = TH.SRGBColorSpace;
     texCache.set(file, tex);
     return tex;
+  }
+
+  // картинка двери для каждого зала (если есть) — элегантные махагоновые двустворчатые двери
+  function doorImageForHall(key) {
+    const map = {
+      history: "door-history.jpg",
+      technique: "door-technique.jpg",
+      equipment: "door-equipment.jpg",
+      war: "door-war.jpg",
+      cadets: "door-cadets.jpg",
+      det9: "door-det9.jpg",
+      graduates: "door-graduates.jpg",
+      memory: "door-memory.jpg"
+    };
+    return map[key] || null;
   }
 
   function makePortalTexture() {
@@ -1050,10 +1065,17 @@
     hole.position.set(0, 2.1, -0.02);
     doorG.add(hole);
 
-    const portal = new TH.Mesh(new TH.PlaneGeometry(2.85, 3.8),
-      new TH.MeshBasicMaterial({ map: makePortalTexture(), transparent: true, opacity: 0.92, side: TH.DoubleSide, depthWrite: false }));
-    portal.position.set(0, 2.05, 0.03);
-    doorG.add(portal);
+    // изображение двери зала (элегантная махагоновая двустворчатая дверь с табличкой)
+    // проём ведёт В следующий зал — на двери картинка следующего зала (nextHall),
+    // а не текущего. Вестибюль и последний зал (выход) обходятся.
+    const doorImgFile = nextHall ? doorImageForHall(nextHall.key) : null;
+    let doorPanel = null;
+    if (doorImgFile) {
+      doorPanel = new TH.Mesh(new TH.PlaneGeometry(3.3, 2.55),
+        new TH.MeshStandardMaterial({ map: photoTexture(doorImgFile), roughness: 0.75, side: TH.DoubleSide }));
+      doorPanel.position.set(0, 2.35, 0.05);
+      doorG.add(doorPanel);
+    }
 
     // наличник
     box(0.3, 4.4, 0.4, gold, -1.65, 2.2, 0.06, doorG);
@@ -1092,7 +1114,7 @@
     strip.position.set(0, 0.02, 2.6);
     doorG.add(strip);
 
-    doorInfo = { group: doorG, portal: portal };
+    doorInfo = { group: doorG, portal: doorPanel };
 
     if (hall.key === "graduates") addGraduatesDecor(g, obs);
     g.userData = { obstacles: obs };
@@ -2832,7 +2854,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxkeq0gm"></script>
+<script src="assets/mobile.js?v=mxkmzvok"></script>
 </body>
 </html>
 
