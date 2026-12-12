@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxjbe57o"></script>
+<script src="data.js?v=mxk8qi7e"></script>
 <script>
 (function () {
   "use strict";
@@ -1145,6 +1145,88 @@
     return g;
   }
 
+  // стенд с эмблемой школы — та же конструкция, что у обычных стендов, но с квадратной эмблемой
+  function makeEmblemStand(file, x, z, faceYaw) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const wood = mat(0x3b2a1a, 0.75);
+
+    // каркас (тот же, что у стендов зала)
+    box(2.6, 0.12, 0.16, wood, 0, 0.06, 0, g);
+    box(0.16, 3.4, 0.16, wood, -1.22, 1.7, 0, g);
+    box(0.16, 3.4, 0.16, wood, 1.22, 1.7, 0, g);
+    box(2.6, 0.14, 0.18, gold, 0, 3.44, 0, g);
+    box(2.6, 0.12, 0.18, wood, 0, 1.28, 0, g);
+
+    // эмблема (квадрат)
+    const ph = new TH.Mesh(new TH.PlaneGeometry(2.2, 2.2),
+      new TH.MeshStandardMaterial({
+        map: photoTexture(file),
+        transparent: true,
+        alphaTest: 0.3,
+        roughness: 0.9
+      }));
+    ph.position.set(0, 2.32, 0.04);
+    g.add(ph);
+
+    // табличка
+    const plate = new TH.Mesh(new TH.PlaneGeometry(2.4, 0.48),
+      new TH.MeshStandardMaterial({ map: makeCaptionTexture("Герб школы № 7"), roughness: 0.9 }));
+    plate.position.set(0, 0.98, 0.04);
+    g.add(plate);
+
+    // подсветка стенда
+    const lamp = new TH.PointLight(0xffe0b0, 6.5, 6, 2);
+    lamp.position.set(0, 3.6, 1.1);
+    g.add(lamp);
+    const glow = new TH.Mesh(new TH.PlaneGeometry(2.5, 0.1),
+      new TH.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.35 }));
+    glow.position.set(0, 3.33, 0.08);
+    g.add(glow);
+
+    g.userData = { exhibitId: "school-emblem", kind: "relic", jump: -1 };
+    return g;
+  }
+  function makeBackStand(file, x, y, z, yaw) {
+    const g = new TH.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const w = 4.6, h = 3.4;
+    // плоская рама с панелью
+    const frame = new TH.Mesh(new TH.PlaneGeometry(w + 0.3, h + 0.3),
+      new TH.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.6, metalness: 0.3 }));
+    frame.position.z = -0.02;
+    g.add(frame);
+    const panel = new TH.Mesh(new TH.PlaneGeometry(w, h),
+      new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.85, side: TH.DoubleSide }));
+    g.add(panel);
+    // золотая рамка-кант
+    const rim = new TH.Mesh(new TH.LineSegments(
+      new TH.EdgesGeometry(new TH.PlaneGeometry(w + 0.1, h + 0.1)),
+      new TH.LineBasicMaterial({ color: 0xc2a05a })));
+    g.add(rim);
+    return g;
+  }
+
+  // настенное панно заданного размера: плоская рама + изображение, вплотную к стене
+  function makePanno(file, x, y, z, w, h, yaw) {
+    const g = new TH.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw || 0;
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    const back = new TH.Mesh(new TH.PlaneGeometry(w + 0.3, h + 0.3),
+      new TH.MeshStandardMaterial({ color: 0x241a10, roughness: 0.6, metalness: 0.3 }));
+    back.position.z = -0.02;
+    g.add(back);
+    const panel = new TH.Mesh(new TH.PlaneGeometry(w, h),
+      new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.85, side: TH.DoubleSide }));
+    g.add(panel);
+    return g;
+  }
+
   // центральный мемориальный стенд зала памяти — высокая стела за памятником
   function makeMemoryWall(exhibit, x, z, faceYaw) {
     const g = new TH.Group();
@@ -1700,7 +1782,7 @@
       if (hall.key === "hall") {
         // вестибюль: обложки залов не рисуем — навигация через меню слева
         return;
-      } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war" || hall.key === "cadets") {
+      } else if (hall.key === "history" || hall.key === "technique" || hall.key === "war") {
         // залы с панорамой: стенды у боковых стен, центр занимает ротонда
         const spots = [
           { x: -8.2, z: -9.6, yaw: Math.PI / 2 },
@@ -1709,6 +1791,9 @@
           { x: 8.2, z: 0.0, yaw: -Math.PI / 2 }
         ];
         slot = spots[i % spots.length];
+      } else if (hall.key === "cadets") {
+        // зал «Мы кадеты»: все стенды расставляются в общем блоке вдоль дорожки
+        return;
       } else if (hall.key === "memory") {
         // зал славы: портреты по сторонам от постамента, лицом ко входу
         const spots = [
@@ -1769,7 +1854,33 @@
     if (hall.key === "history") layoutPanorama("history", "ХРОНИКА ПОЖАРНОЙ ОХРАНЫ · 1434–2011");
     if (hall.key === "technique") layoutPanorama("technique", "ИСТОРИЯ ПОЖАРНОЙ ТЕХНИКИ · 1829–1998");
     if (hall.key === "war") layoutPanorama("war", "ПОЖАРНЫЕ В ГОДЫ ВОЙНЫ · 1941–1945");
-    if (hall.key === "cadets") layoutPanorama("cadets", "КАДЕТЫ ШКОЛЫ № 7 · 2002 — НАШИ ДНИ");
+
+    // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
+    if (hall.key === "cadets") {
+      const theme = exhibitsOf("cadets").filter(e => !e.circle);   // 4 тематических
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // 10 хронологических
+      const all = theme.concat(kron); // 14 стендов
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      // z снижается от входа (+z) к задней стене (-z), слева/справа в шахматном порядке
+      const zs = [12, 11, 8, 7, 4, 3, 0, -1, -4, -5, -8, -9, -12, -13];
+      all.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        if (i % 2 === 0) {
+          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        } else {
+          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        }
+      });
+      // стенд с эмблемой школы на задней стене (z=+14.5), по центру дорожки
+      const es = makeEmblemStand("school-emblem.png", 0, 13.4, Math.PI);
+      scene.add(es); standMeshes.push(es);
+      obstacles.push({ minX: -1.4, maxX: 1.4, minZ: 12.4, maxZ: 14.4 });
+    }
   }
 
   // ---------- стена фотографий ----------
@@ -2581,7 +2692,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxjbe57o"></script>
+<script src="assets/mobile.js?v=mxk8qi7e"></script>
 </body>
 </html>
 
