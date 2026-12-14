@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxluk1ws"></script>
+<script src="data.js?v=mxnmw0ri"></script>
 <script>
 (function () {
   "use strict";
@@ -1215,6 +1215,59 @@
     return g;
   }
 
+  // 3D стеклянная витрина с моделями пожарных машин из картинки — на тумбе-подставке
+  function makeDisplayCase(file, x, z, faceYaw) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw;
+    const steel = mat(0xc9c9c9, 0.3, 0.9);
+    const dark = mat(0x3b2a1a, 0.8);
+    const brass = mat(0xc2a05a, 0.35, 0.75);
+    const glass = new TH.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.13, roughness: 0.08, metalness: 0.6, side: TH.DoubleSide });
+
+    // тумба-подставка (единый угол — витрина и тумба под одним поворотом)
+    box(3.6, 0.95, 1.3, dark, 0, 0.475, 0, g);
+    box(3.4, 0.12, 1.1, steel, 0, 0.98, 0, g);
+
+    // витринный бокс: габариты
+    const boxW = 3.3, boxD = 0.9, boxH = 1.5;
+    const baseY = 1.05, cy = baseY + boxH / 2;
+
+    // содержимое витрины — картинка (витрина без внешнего фона) внутри бокса
+    const frontW = 3.15, frontH = 1.35;
+    const content = new TH.Mesh(new TH.PlaneGeometry(frontW, frontH),
+      new TH.MeshStandardMaterial({ map: photoTexture(file), roughness: 0.3, metalness: 0.2, transparent: true, alphaTest: 0.4 }));
+    content.position.set(0, baseY + 0.15, 0);
+    g.add(content);
+
+    // прозрачные стеклянные панели: перед, бок, верх
+    const frontGlass = new TH.Mesh(new TH.PlaneGeometry(boxW, boxH), glass);
+    frontGlass.position.set(0, cy, boxD / 2 - 0.02); g.add(frontGlass);
+    box(0.05, boxH, boxD, glass, -boxW / 2, cy, 0, g);
+    box(0.05, boxH, boxD, glass, boxW / 2, cy, 0, g);
+    box(boxW, 0.05, boxD, glass, 0, baseY + boxH, 0, g);
+
+    // латунная рама бокса
+    box(0.1, boxH + 0.1, 0.12, brass, -boxW / 2, cy, 0, g);
+    box(0.1, boxH + 0.1, 0.12, brass, boxW / 2, cy, 0, g);
+    box(boxW + 0.1, 0.1, 0.12, brass, 0, baseY + boxH, 0, g);
+    box(boxW + 0.1, 0.1, 0.12, brass, 0, baseY, 0, g);
+
+    // латунная табличка на передней грани тумбы
+    const plaque = new TH.Mesh(new TH.PlaneGeometry(3.0, 0.55),
+      new TH.MeshStandardMaterial({ map: makeDoorSignTexture("Модели пожарных автомобилей"), roughness: 0.55, metalness: 0.4 }));
+    plaque.position.set(0, 0.48, 0.66);
+    g.add(plaque);
+
+    // подсветка
+    const lamp = new TH.PointLight(0xfff2da, 6, 6, 2);
+    lamp.position.set(0, baseY + boxH - 0.2, 0);
+    g.add(lamp);
+
+    g.userData = { displayCase: true, exhibitId: "display-case" };
+    return g;
+  }
+
   // стенд с эмблемой школы — та же конструкция, что у обычных стендов, но с квадратной эмблемой
   function makeEmblemStand(file, x, z, faceYaw) {
     const g = new TH.Group();
@@ -1444,6 +1497,48 @@
     sh.position.y = 0.015;
     g.add(sh);
     g.userData = { figureSprite: true };
+    return g;
+  }
+
+  // пожарный автомобиль — billboard-спрайт (поворот к камере), стоит на полу
+  function makeTruckSprite(file, x, z, h) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    const tex = photoTexture(file);
+    const pl = new TH.Mesh(
+      new TH.PlaneGeometry(h * 1.9, h),
+      new TH.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, depthWrite: false, side: TH.DoubleSide })
+    );
+    pl.position.y = h / 2;
+    g.add(pl);
+    // подгоняем ширину под реальный аспект картинки (машина широкая)
+    const loadImg = new Image();
+    const url = DATA.images[file];
+    loadImg.onload = () => {
+      const r = loadImg.height / loadImg.width;         // ~0.5
+      const wantW = h / r;                               // ширина из аспекта
+      pl.scale.x = Math.max(0.2, Math.min(6, wantW / (h * 1.9)));
+    };
+    if (url) loadImg.src = url;
+    // мягкая тень
+    const sh = new TH.Mesh(new TH.CircleGeometry(h * 1.0, 28),
+      new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.015;
+    g.add(sh);
+    g.userData = { figureSprite: true };
+    return g;
+  }
+
+  // заглавная табличка перед автомобилем (стоит вертикально, читается с высоты роста)
+  function makeFloorSign(text) {
+    const g = new TH.Group();
+    const plate = new TH.Mesh(new TH.PlaneGeometry(3.2, 0.85),
+      new TH.MeshStandardMaterial({ map: makeDoorSignTexture(text), roughness: 0.6, metalness: 0.3 }));
+    plate.position.y = 0.9;
+    g.add(plate);
+    // стойка-ножка
+    box(0.08, 0.9, 0.08, mat(0x3b2a1a, 0.75), 0, 0.45, 0, g);
     return g;
   }
 
@@ -2028,7 +2123,8 @@
 
     // зал «Экипировка и экспонаты»: стенды вдоль дорожки под углом (все обычные, не панорамы)
     if (hall.key === "equipment") {
-      const stands = exhibitsOf("equipment").filter(e => !e.circle); // 7 стендов
+      // остальные стенды зала расставляются отдельно (см. ниже)
+      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump", "eq-helmet-history", "eq-sizod", "eq-combat-clothes"].includes(e.id));
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       const zs = [11, 10, 7, 6, 3, 2, -1];
@@ -2044,6 +2140,111 @@
           obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
         }
       });
+
+      // стенд «Пожарный автомобиль» (eq-engine) — вдоль правой стены, параллельно стене (экран повёрнут на дорожку),
+      // дальше от передней стены, чем стоящий впереди автомобиль (x=4.4, z=-4)
+      const eng = exhibitsOf("equipment").find(e => e.id === "eq-engine");
+      if (eng) {
+        const p = makeStand(eng, 9.4, -2, -Math.PI / 2);
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: 9.4 - 1.6, maxX: 9.4 + 1.6, minZ: -2 - 1.7, maxZ: -2 + 1.7 });
+      }
+
+      // пожарный автомобиль «АЦ на базе КАМАЗ» — стоит на свободном месте (справа от дорожки),
+      // billboard-спрайт (поворачивается к посетителю), реалистичные пропорции
+      const truck = makeTruckSprite("fire-truck.png", 4.4, -4, 2.9);
+      scene.add(truck); figureSprites.push(truck);
+      // табличка «АЦ на базе автомобиля КАМАЗ» перед кабиной автомобиля, на полу, под углом как стенды
+      // (новая латунная табличка — вырезка с фото, прозрачный фон)
+      const truckSignTex = new TH.TextureLoader().load(DATA.images["sign-kamaz.png"]);
+      truckSignTex.colorSpace = TH.SRGBColorSpace;
+      const truckSignH = 0.85;
+      const truckSignW = truckSignH * (779 / 643);
+      const truckSign = new TH.Mesh(
+        new TH.PlaneGeometry(truckSignW, truckSignH),
+        new TH.MeshBasicMaterial({ map: truckSignTex, transparent: true, alphaTest: 0.25, side: TH.DoubleSide })
+      );
+      truckSign.position.set(2.9, truckSignH / 2, -4.6);
+      truckSign.rotation.y = -1.2;
+      scene.add(truckSign); standMeshes.push(truckSign);
+
+      // стеклянная витрина с моделями пожарных машин — дальше всего от передней стены, между стеной и дорожкой,
+      // позади стенда «Пожарный автомобиль» и автомобиля
+      const dc = makeDisplayCase("display-model.png", 5.6, 3.5, -Math.PI / 2);
+      scene.add(dc); standMeshes.push(dc);
+      obstacles.push({ minX: 4.5, maxX: 6.7, minZ: 2.6, maxZ: 4.4 });
+
+      // стенд «Ручной пожарный насос» (eq-pump) — вдоль правой стены, на одном уровне (по x) со стендом
+      // «Пожарный автомобиль» (x=9.4), дальше витрины; экран повёрнут на дорожку
+      const pump = exhibitsOf("equipment").find(e => e.id === "eq-pump");
+      if (pump) {
+        const p = makeStand(pump, 9.4, 9.0, -Math.PI / 2);
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: 9.4 - 1.6, maxX: 9.4 + 1.6, minZ: 9.0 - 1.7, maxZ: 9.0 + 1.7 });
+      }
+
+      // --- ЛЕВАЯ СТОРОНА: стенды (экранами к дорожке) и телега «в шахматном порядке» ---
+      // от задней стены к двери: каски 8 → СИЗОД 2 → боевая одежда -4 (у стены) → телега -10 (ближе к дорожке)
+      // чётные — у стены (x≈-8.7), нечётные — ближе к дорожке (x≈-6.0)
+
+      // 1) стенд «История пожарной каски» — у стены
+      const hist = makeBannerStele("plate-helmet-history.png", -8.7, 8, Math.PI / 2, 4.6, 3.25);
+      scene.add(hist); standMeshes.push(hist);
+      obstacles.push({ minX: -9.3, maxX: -8.1, minZ: 5.6, maxZ: 10.4 });
+
+      // 2) стенд «СИЗОД» (материал из PDF) — ближе к дорожке
+      const sizod = makeBannerStele("plate-sizod.png", -6.0, 2, Math.PI / 2, 4.6, 3.25);
+      scene.add(sizod); standMeshes.push(sizod);
+      obstacles.push({ minX: -6.6, maxX: -5.4, minZ: -0.4, maxZ: 4.4 });
+
+      // 3) стенд «Боевая одежда пожарного» (материал из PDF) — у стены (место телеги)
+      const clothes = makeBannerStele("plate-combat-clothes.png", -8.4, -4, Math.PI / 2, 4.6, 3.25);
+      scene.add(clothes); standMeshes.push(clothes);
+      obstacles.push({ minX: -9.0, maxX: -7.8, minZ: -6.4, maxZ: -1.6 });
+
+      // 4) витрина-стеллаж «Пожарные каски» — у задней стены по центру, экраном в зал
+      const shelf = makeBannerStele("shelf-helmets.png", 0, 13.6, Math.PI, 4.9, 4.1);
+      scene.add(shelf); standMeshes.push(shelf);
+      obstacles.push({ minX: -2.6, maxX: 2.6, minZ: 12.9, maxZ: 14.3 });
+
+      // 5) конная пожарная телега (вырезана с фона, перспектива выпрямлена: колёса на одной линии пола)
+      //    — ближе к дорожке (место стенда «Боевая одежда»); экраном к дорожке, низ на полу (y=0)
+      //    крупнее в 1,5 раза: высота 2,45 → 3,675 м, текстура 1689×930 (1,5× от исходной вырезки)
+      const cartTex = new TH.TextureLoader().load(DATA.images["fire-cart.png"]);
+      cartTex.colorSpace = TH.SRGBColorSpace;
+      const cartH = 3.675;
+      const cartW = cartH * (1689 / 930);            // аспект выпрямленной вырезки
+      const cartMesh = new TH.Mesh(
+        new TH.PlaneGeometry(cartW, cartH),
+        new TH.MeshBasicMaterial({ map: cartTex, transparent: true, alphaTest: 0.25, side: TH.DoubleSide })
+      );
+      cartMesh.rotation.y = Math.PI / 2;             // экраном к дорожке, вдоль левой стены
+      cartMesh.position.set(-6.0, cartH / 2, -10);   // нижняя кромка (колёса) — на уровне пола
+      scene.add(cartMesh); standMeshes.push(cartMesh);
+      // мягкая тень под телегой
+      const cartShadow = new TH.Mesh(new TH.CircleGeometry(cartW * 0.40, 32),
+        new TH.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24 }));
+      cartShadow.rotation.x = -Math.PI / 2;
+      cartShadow.scale.y = 0.4;
+      cartShadow.position.set(-6.0, 0.012, -10);
+      scene.add(cartShadow);
+      obstacles.push({ minX: -7.2, maxX: -4.8, minZ: -13.2, maxZ: -6.8 });
+
+      // табличка «Пожарный конный ход (19 век)» — у большого колеса телеги, надписью к дорожке
+      // (вырезка с фото, прозрачный фон; большое колесо на картинке слева → z ≈ -7.4)
+      const hodSignTex = new TH.TextureLoader().load(DATA.images["sign-konny-hod.png"]);
+      hodSignTex.colorSpace = TH.SRGBColorSpace;
+      const hodSignH = 0.9;
+      const hodSignW = hodSignH * (884 / 558);
+      const hodSign = new TH.Mesh(
+        new TH.PlaneGeometry(hodSignW, hodSignH),
+        new TH.MeshBasicMaterial({ map: hodSignTex, transparent: true, alphaTest: 0.25, side: TH.DoubleSide })
+      );
+      hodSign.position.set(-5.1, hodSignH / 2, -7.4);
+      hodSign.rotation.y = Math.PI / 2;             // надписью к дорожке (+x)
+      scene.add(hodSign); standMeshes.push(hodSign);
+
+      obstacles.push({ minX: 3.6, maxX: 5.2, minZ: -5.5, maxZ: -2.5 });
     }
 
     // зал «О школе»: стенды вдоль дорожки (слева 1–4, справа 5–8) под углом
@@ -2609,7 +2810,7 @@
       bb.rotation.y = Math.atan2(camera.position.x - bb.position.x, camera.position.z - bb.position.z);
     }
     for (const fs of figureSprites) {
-      const spin = (fs.userData && fs.userData.figureSprite) ? fs.userData.figureSprite : fs;
+      const spin = (fs.userData && fs.userData.figureSprite && typeof fs.userData.figureSprite === "object") ? fs.userData.figureSprite : fs;
       spin.rotation.y = Math.atan2(camera.position.x - spin.position.x, camera.position.z - spin.position.z);
     }
     if (currentRoom && currentRoom.userData.flame) {
@@ -2922,7 +3123,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxluk1ws"></script>
+<script src="assets/mobile.js?v=mxnmw0ri"></script>
 </body>
 </html>
 
