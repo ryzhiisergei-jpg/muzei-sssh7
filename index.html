@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14100b">
-<meta name="description" content="Виртуальный музей пожарного дела «Огнеборцы» МБОУ ССШ № 7 города Камышина: девять залов, история пожарной охраны и техники, кадеты, выпускники, память.">
+<meta name="description" content="Виртуальный музей пожарного дела «Огнеборцы» МБОУ ССШ № 7 города Камышина: десять залов, история пожарной охраны и техники, ВДПО, кадеты, выпускники, память.">
 <title>Виртуальный музей пожарного дела — МБОУ ССШ № 7, Камышин</title>
 <style>
   * { box-sizing: border-box; }
@@ -156,7 +156,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxnmw0ri"></script>
+<script src="data.js?v=mxqanfhn"></script>
 <script>
 (function () {
   "use strict";
@@ -260,6 +260,7 @@
     const map = {
       history: "door-history.jpg",
       technique: "door-technique.jpg",
+      vdpo: "door-vdpo.jpg",
       equipment: "door-equipment.jpg",
       war: "door-war.jpg",
       cadets: "door-cadets.jpg",
@@ -1962,6 +1963,9 @@
       } else if (hall.key === "det9") {
         // зал «9 отряд ФПС»: стенд отряда — на заднюю стену, ПСЧ — вдоль дорожки (общий блок)
         return;
+      } else if (hall.key === "vdpo") {
+        // зал «ВДПО»: 9 стендов вдоль дорожки в шахматном порядке
+        return;
       } else if (hall.key === "equipment" || hall.key === "graduates") {
         // залы «Экипировка и экспонаты» и «О школе»: стенды расставляются в общем блоке вдоль дорожки
         return;
@@ -2117,6 +2121,35 @@
           const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
           scene.add(p); standMeshes.push(p);
           obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+        }
+      });
+    }
+
+    // зал «ВДПО»: стенд «Всероссийское добровольное пожарное общество» — у задней стены
+    // по центру дорожки лицом к двери; остальные 8 стендов — слева и справа от дорожки
+    // под углом, на равных расстояниях
+    if (hall.key === "vdpo") {
+      const main = DATA.exhibits.find(e => e.id === "vdpo-1");
+      if (main) {
+        const s = makeStand(main, 0, 13.4, Math.PI);
+        scene.add(s); standMeshes.push(s);
+        obstacles.push({ minX: -1.5, maxX: 1.5, minZ: 12.3, maxZ: 14.5 });
+      }
+      const order = ["vdpo-2","vdpo-3","vdpo-4","vdpo-5","vdpo-6","vdpo-7","vdpo-8","vdpo-9","vdpo-10"];
+      const stands = order.map(id => DATA.exhibits.find(e => e.id === id)).filter(Boolean);
+      const leftYaw = 1.2, rightYaw = -1.2;
+      const lx = -5.0, rx = 5.0;
+      const zs = [12, 11, 7, 6, 2, 1, -3, -4, -8];
+      stands.forEach((ex, i) => {
+        const z = zs[i] !== undefined ? zs[i] : (-4 - (i - 7));
+        if (i % 2 === 0) {
+          const p = makeStand(ex, lx, z, leftYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
+        } else {
+          const p = makeStand(ex, rx, z, rightYaw);
+          scene.add(p); standMeshes.push(p);
+          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
         }
       });
     }
@@ -2555,7 +2588,7 @@
       : "";
 
     showModal(
-      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники · " : ex.hall === "war" ? "Пожарные в годы войны · " : ex.hall === "cadets" ? "Кадеты школы № 7 · " : "Хроника пожарной охраны · ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : "Экспозиция") + '</div>' +
+      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники · " : ex.hall === "war" ? "Пожарные в годы войны · " : ex.hall === "cadets" ? "Кадеты школы № 7 · " : "Хроника пожарной охраны · ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : ex.hall === "vdpo" ? "Зал IV · ВДПО" : "Экспозиция") + '</div>' +
       '<h2>' + esc(ex.title) + '</h2>' +
       (ex.kind === "era" ? "" : '<div class="subtitle">' + esc(ex.subtitle || "") + '</div>') +
       shot +
@@ -3123,7 +3156,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxnmw0ri"></script>
+<script src="assets/mobile.js?v=mxqanfhn"></script>
 </body>
 </html>
 
