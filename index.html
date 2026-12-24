@@ -58,14 +58,26 @@
   .modal .subtitle { font-size: 13px; color: #bfae8e; font-style: italic; margin-bottom: 14px; }
   .credit { font-size: 11.5px; letter-spacing: .02em; color: #a99672; margin: -8px 0 12px; }
 .modal .text { font-size: 15px; line-height: 1.72; white-space: pre-wrap; color: #eee3cc; }
+  .modal .text::after { content: ""; display: block; clear: both; }
+  .author-float { float: right; width: 156px; max-width: 34%; height: auto; margin: 4px 0 12px 18px; border-radius: 8px; border: 1px solid rgba(201,162,74,.55); box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  @media (max-width: 560px) { .author-float { width: 108px; margin: 3px 0 8px 10px; } }
   .photoWrap { position: relative; background: #0f0b07; border: 1px solid rgba(201,162,74,.45); border-radius: 10px; margin: 4px 0 14px; overflow: hidden; }
   .photoWrap img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: #0f0b07; }
+  .photoWrap.slides img { max-height: 520px; }
   .photoNav { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
   .photoNav button { pointer-events: auto; width: 38px; height: 60px; border: none; background: rgba(10,8,4,.55); color: #f3e2bd; font-size: 22px; cursor: pointer; }
   .photoNav button:hover { background: rgba(201,162,74,.4); }
+  .slideCounter { position: absolute; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 12px; background: rgba(10,8,4,.72); color: #f3e2bd; font-size: 12px; letter-spacing: .04em; border: 1px solid rgba(201,162,74,.45); }
   .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
   .thumbs img { width: 74px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(201,162,74,.35); cursor: pointer; opacity: .65; }
   .thumbs img.on { opacity: 1; border-color: #e9c66b; }
+  .photoWrap img, .author-float { cursor: zoom-in; }
+  #lightbox { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: rgba(6,4,2,.94); padding: 16px; overflow: hidden; cursor: zoom-out; }
+  #lightbox.show { display: flex; }
+  #lightbox img { display: block; max-width: 96vw; max-height: 90vh; width: auto; height: auto; border-radius: 4px; box-shadow: 0 24px 70px rgba(0,0,0,.85); cursor: zoom-in; }
+  #lightbox.zoomed { display: block; overflow: auto; padding: 0; text-align: center; }
+  #lightbox.zoomed img { max-width: none; max-height: none; margin: 16px auto; border-radius: 0; cursor: zoom-out; }
+  #lightboxHint { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 12px; color: #e7d9b8; background: rgba(18,16,13,.78); padding: 6px 12px; border-radius: 8px; letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
 
   button.act {
     font-family: inherit; font-size: 14px; padding: 9px 18px; border-radius: 8px; cursor: pointer;
@@ -143,6 +155,7 @@
 <div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
 <div id="toast" class="panel"></div>
 <div id="overlay"><div class="modal" id="modal"></div></div>
+<div id="lightbox" aria-hidden="true"><img id="lightboxImg" alt=""><div id="lightboxHint"></div></div>
 
 <div id="start">
   <div class="cover">
@@ -156,7 +169,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mxqanfhn"></script>
+<script src="data.js?v=my1pmsr2"></script>
 <script>
 (function () {
   "use strict";
@@ -221,6 +234,7 @@
   let figureSprites = [];
   let currentRoom = null;
   let doorInfo = null;
+  let slideNav = null;
 
   // ---------- утилиты ----------
   function el(id) { return document.getElementById(id); }
@@ -641,53 +655,6 @@
   }
 
   // круглая номерная табличка на полу под стендом
-  function makeNumberPlateTexture(num) {
-    const c = document.createElement("canvas");
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.clearRect(0, 0, 256, 256);
-    // яркий золотистый диск с контрастной тёмной обводкой
-    const g = ctx.createRadialGradient(128, 128, 24, 128, 128, 122);
-    g.addColorStop(0, "#ffd667");
-    g.addColorStop(0.75, "#e8b83c");
-    g.addColorStop(1, "#b8861f");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#3a2b0a"; ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.stroke();
-    // номер — очень крупный, тёмный, по центру
-    ctx.fillStyle = "#1c1206";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "bold 165px Georgia, serif";
-    ctx.fillText(String(num), 128, 142);
-    // блик
-    ctx.fillStyle = "#fff6d8";
-    ctx.beginPath(); ctx.arc(98, 84, 40, 0, Math.PI * 2); ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
-    const t = new TH.CanvasTexture(c);
-    return t;
-  }
-
-  // номерная табличка, стоящая на полу перед стендом (в локальных координатах стенда)
-  function makeFloorNumber(num) {
-    const g = new TH.Group();
-    // маленький диск-подставка
-    const disc = new TH.Mesh(new TH.CircleGeometry(0.34, 24),
-      new TH.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.5, metalness: 0.3 }));
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.02;
-    g.add(disc);
-    // вертикальная табличка с номером (читается с высоты роста)
-    const plate = new TH.Mesh(new TH.PlaneGeometry(0.8, 0.8),
-      new TH.MeshStandardMaterial({ map: makeNumberPlateTexture(num), roughness: 0.55, metalness: 0.25, transparent: true }));
-    plate.position.set(0, 0.6, 0);
-    g.add(plate);
-    // маленькая ножка
-    box(0.06, 0.56, 0.06, mat(0x3b2a1a, 0.75), 0, 0.28, 0, g);
-    // ставим перед стендом (в локальной системе стенда это +z — туда, куда смотрит стенд)
-    g.position.set(0, 0, 1.6);
-    return g;
-  }
-
   function makeWoodTexture(base, grain) {
     const c = document.createElement("canvas");
     c.width = 256; c.height = 256;
@@ -1269,8 +1236,8 @@
     return g;
   }
 
-  // стенд с эмблемой школы — та же конструкция, что у обычных стендов, но с квадратной эмблемой
-  function makeEmblemStand(file, x, z, faceYaw) {
+  // стенд с эмблемой/грамотой — та же конструкция, что у обычных стендов
+  function makeEmblemStand(file, x, z, faceYaw, caption, planeW, planeH) {
     const g = new TH.Group();
     g.position.set(x, 0, z);
     g.rotation.y = faceYaw;
@@ -1284,8 +1251,8 @@
     box(2.6, 0.14, 0.18, gold, 0, 3.44, 0, g);
     box(2.6, 0.12, 0.18, wood, 0, 1.28, 0, g);
 
-    // эмблема (квадрат)
-    const ph = new TH.Mesh(new TH.PlaneGeometry(2.2, 2.2),
+    // эмблема / грамота
+    const ph = new TH.Mesh(new TH.PlaneGeometry(planeW || 2.2, planeH || 2.2),
       new TH.MeshStandardMaterial({
         map: photoTexture(file),
         transparent: true,
@@ -1297,7 +1264,7 @@
 
     // табличка
     const plate = new TH.Mesh(new TH.PlaneGeometry(2.4, 0.48),
-      new TH.MeshStandardMaterial({ map: makeCaptionTexture("Герб школы № 7"), roughness: 0.9 }));
+      new TH.MeshStandardMaterial({ map: makeCaptionTexture(caption || "Герб школы № 7"), roughness: 0.9 }));
     plate.position.set(0, 0.98, 0.04);
     g.add(plate);
 
@@ -1313,6 +1280,50 @@
     g.userData = { exhibitId: "school-emblem", kind: "relic", jump: -1 };
     return g;
   }
+
+  // знамя школы на золотистой стойке — основание, древко, навершие и полотнище с эмблемой
+  function makeFlag(file, x, z) {
+    const g = new TH.Group();
+    g.position.set(x, 0, z);
+    const gold = mat(0xc2a05a, 0.4, 0.55);
+    // ступенчатое основание
+    const b1 = new TH.Mesh(new TH.CylinderGeometry(0.40, 0.44, 0.13, 24), gold);
+    b1.position.set(0, 0.065, 0);
+    g.add(b1);
+    const b2 = new TH.Mesh(new TH.CylinderGeometry(0.26, 0.32, 0.13, 24), gold);
+    b2.position.set(0, 0.19, 0);
+    g.add(b2);
+    const b3 = new TH.Mesh(new TH.CylinderGeometry(0.11, 0.16, 0.15, 20), gold);
+    b3.position.set(0, 0.33, 0);
+    g.add(b3);
+    // древко
+    const pole = new TH.Mesh(new TH.CylinderGeometry(0.055, 0.055, 2.85, 14), gold);
+    pole.position.set(0, 1.825, 0);
+    g.add(pole);
+    // навершие
+    const finial = new TH.Mesh(new TH.SphereGeometry(0.13, 20, 16), gold);
+    finial.position.set(0, 3.38, 0);
+    g.add(finial);
+    // полотнище — открытая подсветка ткани, тянется от древка к залу (к -z)
+    const L = 2.62, H = 2.28;
+    const cloth = new TH.Mesh(new TH.PlaneGeometry(L, H),
+      new TH.MeshStandardMaterial({
+        map: photoTexture(file),
+        transparent: true,
+        alphaTest: 0.3,
+        side: TH.DoubleSide,
+        roughness: 0.9
+      }));
+    cloth.rotation.y = Math.PI / 2;
+    cloth.position.set(0, 2.13, -L / 2);
+    g.add(cloth);
+    const lamp = new TH.PointLight(0xffe0b0, 4, 5, 2);
+    lamp.position.set(0.7, 3.4, 0.9);
+    g.add(lamp);
+    g.userData = { kind: "flag" };
+    return g;
+  }
+
   function makeBackStand(file, x, y, z, yaw) {
     const g = new TH.Group();
     g.position.set(x, y, z);
@@ -1776,14 +1787,17 @@
     ph.position.set(0, 2.34, 0.09);
     g.add(ph);
 
-    const yearPlate = new TH.Mesh(new TH.PlaneGeometry(1.72, 0.5),
-      new TH.MeshStandardMaterial({ map: makeYearTexture(ex.subtitle || ""), roughness: 0.85, emissive: 0x2a1c08, emissiveIntensity: 0.35 }));
-    yearPlate.position.set(0, 1.42, 0.09);
-    g.add(yearPlate);
+    const hasYear = !!(ex.subtitle || "").trim();
+    if (hasYear) {
+      const yearPlate = new TH.Mesh(new TH.PlaneGeometry(1.72, 0.5),
+        new TH.MeshStandardMaterial({ map: makeYearTexture(ex.subtitle || ""), roughness: 0.85, emissive: 0x2a1c08, emissiveIntensity: 0.35 }));
+      yearPlate.position.set(0, 1.42, 0.09);
+      g.add(yearPlate);
+    }
 
     const titlePlate = new TH.Mesh(new TH.PlaneGeometry(1.72, 0.6),
       new TH.MeshStandardMaterial({ map: makeEraTitleTexture(ex.title || ""), roughness: 0.9 }));
-    titlePlate.position.set(0, 0.82, 0.09);
+    titlePlate.position.set(0, hasYear ? 0.82 : 1.15, 0.09);
     g.add(titlePlate);
 
     g.userData = { exhibitId: ex.id, kind: ex.kind, circle: true };
@@ -1791,6 +1805,8 @@
   }
 
   let panoramaGroup = null;
+
+  let boardGroup = null;
 
   function layoutPanorama(hallKey, bannerText) {
     const g = new TH.Group();
@@ -1926,6 +1942,7 @@
     figureSprites.forEach(f => scene.remove(f));
     figureSprites = [];
     if (panoramaGroup) { scene.remove(panoramaGroup); panoramaGroup = null; }
+    if (boardGroup) { scene.remove(boardGroup); boardGroup = null; }
     const hall = DATA.halls[index];
     const list = exhibitsOf(hall.key).filter(e => !e.circle);
 
@@ -2033,9 +2050,11 @@
 
     // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
     if (hall.key === "cadets") {
-      const theme = exhibitsOf("cadets").filter(e => !e.circle);   // 4 тематических
-      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // 10 хронологических
-      const all = theme.concat(kron); // 14 стендов
+      // порядок рядов: «Музейные уроки» (№1), «Кадетские будни» (№2), «Первые пожарные кадеты» (№3), «Проекты кадет» (№4)
+      const themeIds = ["cadets-lessons", "cadets-life", "cadets-slides", "cadets-projects"];
+      const theme = themeIds.map(id => DATA.exhibits.find(e => e.id === id)).filter(Boolean);
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // 9 хронологических
+      const all = theme.concat(kron); // 13 стендов
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       // z снижается от входа (+z) к задней стене (-z), слева/справа в шахматном порядке
@@ -2044,20 +2063,36 @@
         const z = zs[i] !== undefined ? zs[i] : (12 - i);
         if (i % 2 === 0) {
           const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
-          p.add(makeFloorNumber(i + 1));
           scene.add(p); standMeshes.push(p);
           obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
         } else {
           const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
-          p.add(makeFloorNumber(i + 1));
           scene.add(p); standMeshes.push(p);
           obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
         }
       });
-      // стенд с эмблемой школы на задней стене (z=+14.5), по центру дорожки
-      const es = makeEmblemStand("school-emblem.png", 0, 13.4, Math.PI);
+      // эмблема школы — у задней стены (z=13.4), пара стенд+знамя центрирована на оси дорожки (x=0)
+      const es = makeEmblemStand("school-flag-diploma.jpg", 0.55, 13.4, Math.PI, "ЗНАМЯ ШКОЛЫ", 2.5, 1.88);
       scene.add(es); standMeshes.push(es);
-      obstacles.push({ minX: -1.4, maxX: 1.4, minZ: 12.4, maxZ: 14.4 });
+      obstacles.push({ minX: -0.85, maxX: 1.95, minZ: 12.4, maxZ: 14.4 });
+      // знамя школы — рядом со стендом «Знамя школы», слева от него
+      const fl = makeFlag("cadet-flag-cloth.png", -1.45, 13.4);
+      scene.add(fl); standMeshes.push(fl);
+      obstacles.push({ minX: -1.95, maxX: -0.95, minZ: 10.6, maxZ: 13.5 });
+      // Герб школы — на стене слева от двери в следующий зал (z=-14.5),
+      // как «Доска почёта» в «9 отряд», без стенда и коллизии. Пропорции 1109×1235.
+      {
+        const euW = 3.0, euH = euW * 1235 / 1109;
+        const g = new TH.Group();
+        const eu = new TH.Mesh(new TH.PlaneGeometry(euW, euH),
+          new TH.MeshStandardMaterial({ map: photoTexture("school-emblem.png"), transparent: true, alphaTest: 0.3, roughness: 0.85 }));
+        eu.position.set(-4.3, 1.35 + euH / 2, -ROOM_D / 2 + 0.45);
+        g.add(eu);
+        const euLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
+        euLight.position.set(-4.3, 1.35 + euH + 0.6, -ROOM_D / 2 + 2.0);
+        g.add(euLight);
+        scene.add(g);
+      }
     }
 
     // зал «История пожарной техники»: панорама tec-* вдоль дорожки слева и справа, по хронологии
@@ -2344,6 +2379,22 @@
           obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
         }
       });
+
+      // Доска почёта МЧС России — на стене слева от двери в следующий зал (z=-14.5),
+      // слева при взгляде на дверь от входа (сторона x<0). Пропорции 1092×839.
+      {
+        const bdW = 3.2, bdH = bdW * 839 / 1092;
+        const g = new TH.Group();
+        const bd = new TH.Mesh(new TH.PlaneGeometry(bdW, bdH),
+          new TH.MeshStandardMaterial({ map: photoTexture("dostka-pocheta.png"), transparent: true, alphaTest: 0.3, roughness: 0.85 }));
+        bd.position.set(-4.3, 1.35 + bdH / 2, -ROOM_D / 2 + 0.45);
+        g.add(bd);
+        const bdLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
+        bdLight.position.set(-4.3, 1.35 + bdH + 0.6, -ROOM_D / 2 + 2.0);
+        g.add(bdLight);
+        scene.add(g);
+        boardGroup = g;
+      }
     }
   }
 
@@ -2555,7 +2606,7 @@
     if (!s) return;
     if (s.userData.kiosk) { openGuestBook(); return; }
     if (s.userData.galleryWall) { openGalleryWall(); return; }
-    if (s.userData.jump != null) {
+    if (s.userData.jump != null && s.userData.jump >= 0 && DATA.halls[s.userData.jump]) {
       const target = s.userData.jump;
       mountHall(target);
       toast(DATA.halls[target].title, DATA.halls[target].subtitle, 2200);
@@ -2573,27 +2624,97 @@
     for (const k in keys) keys[k] = false;
   }
   function closeModal() {
+    if (lb.open) lightboxClose();
+    if (slideNav) { window.removeEventListener("keydown", slideNav); slideNav = null; }
     el("overlay").classList.remove("show");
     state.phase = "play";
   }
 
+  // ---------- просмотр фото крупным планом (лайтбокс) ----------
+  const lb = { open: false, zoomed: false, list: [], idx: 0, onChange: null };
+  function lightboxEl() { return el("lightbox"); }
+  function lightboxShow(i) {
+    if (!lb.list.length) return;
+    lb.idx = (i + lb.list.length) % lb.list.length;
+    const img = el("lightboxImg");
+    img.src = DATA.images[lb.list[lb.idx]] || "";
+    lb.zoomed = false;
+    lightboxEl().classList.remove("zoomed");
+    lightboxPaintHint();
+    if (typeof lb.onChange === "function") { try { lb.onChange(lb.idx); } catch (e) {} }
+  }
+  function lightboxPaintHint() {
+    const parts = [];
+    if (lb.list.length > 1) parts.push((lb.idx + 1) + " / " + lb.list.length);
+    parts.push(lb.zoomed ? "клик — вернуть к размеру экрана" : "клик — увеличить");
+    if (lb.list.length > 1) parts.push("← → — листать");
+    parts.push("Esc — закрыть");
+    el("lightboxHint").textContent = parts.join(" · ");
+  }
+  function lightboxOpen(list, start, onChange) {
+    const arr = (list || []).filter(f => DATA.images[f]);
+    if (!arr.length) return;
+    lb.list = arr; lb.open = true; lb.onChange = typeof onChange === "function" ? onChange : null;
+    lightboxShow(start || 0);
+    lightboxEl().classList.add("show");
+    lightboxEl().setAttribute("aria-hidden", "false");
+  }
+  function lightboxClose() {
+    lb.open = false; lb.zoomed = false; lb.onChange = null;
+    const box = lightboxEl();
+    box.classList.remove("show", "zoomed");
+    box.setAttribute("aria-hidden", "true");
+    el("lightboxImg").removeAttribute("src");
+  }
+  function lightboxToggleZoom() {
+    lb.zoomed = !lb.zoomed;
+    lightboxEl().classList.toggle("zoomed", lb.zoomed);
+    if (!lb.zoomed) lightboxEl().scrollTo(0, 0);
+    lightboxPaintHint();
+  }
+  function bindLightbox() {
+    const box = lightboxEl();
+    if (!box || box._bound) return;
+    box._bound = true;
+    box.addEventListener("click", e => {
+      if (e.target && e.target.id === "lightboxImg") { lightboxToggleZoom(); return; }
+      if (lb.zoomed) { lightboxClose(); return; }
+      if (e.target === box) lightboxClose();
+    });
+    box.addEventListener("wheel", e => {
+      if (!lb.open) return;
+      e.preventDefault();
+      if (lb.zoomed) box.scrollTop += e.deltaY;
+    }, { passive: false });
+    document.addEventListener("keydown", e => {
+      if (!lb.open) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (lb.zoomed) lightboxToggleZoom(); else lightboxClose(); }
+      else if (e.key === "ArrowLeft" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx - 1); }
+      else if (e.key === "ArrowRight" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx + 1); }
+    }, true);
+  }
+
   function openExhibit(ex) {
+    if (slideNav) { window.removeEventListener("keydown", slideNav); slideNav = null; }
     const photos = (ex.photos || []).filter(f => DATA.images[f]);
     let idx = 0;
+    const slideCls = ex.kind === "slides" ? " slides" : "";
     const shot = photos.length
-      ? '<div class="photoWrap"><img id="exPhoto" src="' + DATA.images[photos[0]] + '" alt=""><div class="photoNav">' +
+      ? '<div class="photoWrap' + slideCls + '"><img id="exPhoto" src="' + DATA.images[photos[0]] + '" alt=""><div class="photoNav">' +
         (photos.length > 1 ? '<button id="prevPhoto">‹</button><button id="nextPhoto">›</button>' : '<span></span><span></span>') +
-        '</div></div>' +
+        '</div>' + (photos.length > 1 ? '<div class="slideCounter" id="slideCounter">1 / ' + photos.length + '</div>' : '') + '</div>' +
         (photos.length > 1 ? '<div class="thumbs">' + photos.map((p, i) => '<img data-i="' + i + '" src="' + DATA.images[p] + '" class="' + (i === 0 ? "on" : "") + '">').join("") + '</div>' : "")
       : "";
 
     showModal(
-      '<div class="cap">' + (ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники · " : ex.hall === "war" ? "Пожарные в годы войны · " : ex.hall === "cadets" ? "Кадеты школы № 7 · " : "Хроника пожарной охраны · ") + esc(ex.subtitle || "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : ex.hall === "vdpo" ? "Зал IV · ВДПО" : "Экспозиция") + '</div>' +
+      '<div class="cap">' + (ex.kind === "slides" ? "Зал кадетов · Презентация" : ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники" : ex.hall === "war" ? "Пожарные в годы войны" : ex.hall === "cadets" ? "Кадеты школы № 7" : "Хроника пожарной охраны") + (ex.subtitle ? " · " + esc(ex.subtitle) : "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : ex.hall === "vdpo" ? "Зал IV · ВДПО" : "Экспозиция") + '</div>' +
       '<h2>' + esc(ex.title) + '</h2>' +
       (ex.kind === "era" ? "" : '<div class="subtitle">' + esc(ex.subtitle || "") + '</div>') +
       shot +
       (ex.credit ? '<div class="credit">' + esc(ex.credit) + '</div>' : "") +
-      '<div class="text">' + esc(ex.text || "") + '</div>' +
+      '<div class="text">' +
+      (ex.authorPhoto && DATA.images[ex.authorPhoto] ? '<img class="author-float" src="' + DATA.images[ex.authorPhoto] + '" alt="' + esc(ex.authorCaption || "") + '" title="' + esc(ex.authorCaption || "") + '">' : "") +
+      esc(ex.text || "") + '</div>' +
       '<div class="actions"><button class="act" id="btnCloseEx">Вернуться в зал</button>' +
       (ex.userAdded ? '<button class="act danger" id="btnDeleteEx">Удалить из коллекции</button>' : "") +
       '</div>'
@@ -2602,10 +2723,22 @@
     function paint() {
       const img = el("exPhoto");
       if (img && photos[idx]) img.src = DATA.images[photos[idx]];
+      const counter = el("slideCounter");
+      if (counter) counter.textContent = (idx + 1) + " / " + photos.length;
       document.querySelectorAll(".thumbs img").forEach((im, i) => im.classList.toggle("on", i === idx));
     }
     if (el("prevPhoto")) el("prevPhoto").onclick = () => { idx = (idx - 1 + photos.length) % photos.length; paint(); };
     if (el("nextPhoto")) el("nextPhoto").onclick = () => { idx = (idx + 1) % photos.length; paint(); };
+    if (el("exPhoto")) el("exPhoto").onclick = () => lightboxOpen(photos, idx, i => { idx = i; paint(); });
+    const authorImg = document.querySelector("#overlay img.author-float");
+    if (authorImg) authorImg.onclick = () => lightboxOpen([ex.authorPhoto], 0);
+    if (photos.length > 1) {
+      slideNav = e => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); idx = (idx - 1 + photos.length) % photos.length; paint(); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); idx = (idx + 1) % photos.length; paint(); }
+      };
+      window.addEventListener("keydown", slideNav);
+    }
     document.querySelectorAll(".thumbs img").forEach(im => {
       im.onclick = () => { idx = +im.dataset.i; paint(); };
     });
@@ -2643,11 +2776,17 @@
       '<div class="actions"><button class="act" id="gwClose">Вернуться в зал</button></div>'
     );
     const main = el("gwMain");
+    const gwCur = () => {
+      const on = document.querySelector("#gwThumbs img.on");
+      return on ? +on.dataset.i : 0;
+    };
+    const gwSet = i => {
+      main.src = DATA.images[photos[i]];
+      document.querySelectorAll("#gwThumbs img").forEach((x, j) => x.classList.toggle("on", j === i));
+    };
+    main.onclick = () => lightboxOpen(photos, gwCur(), gwSet);
     document.querySelectorAll("#gwThumbs img").forEach(im => {
-      im.onclick = () => {
-        main.src = DATA.images[photos[+im.dataset.i]];
-        document.querySelectorAll("#gwThumbs img").forEach(x => x.classList.toggle("on", x === im));
-      };
+      im.onclick = () => gwSet(+im.dataset.i);
     });
     el("gwClose").onclick = closeModal;
   }
@@ -3092,6 +3231,7 @@
 
     mountHall(0);
     bindInput();
+    bindLightbox();
 
     el("beginBtn").onclick = beginMuseum;
     ready = true;
@@ -3156,7 +3296,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mxqanfhn"></script>
+<script src="assets/mobile.js?v=my1pmsr2"></script>
 </body>
 </html>
 
