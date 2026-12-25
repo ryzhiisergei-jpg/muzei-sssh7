@@ -169,7 +169,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my1xbnvm"></script>
+<script src="data.js?v=my31yfjo"></script>
 <script>
 (function () {
   "use strict";
@@ -2051,7 +2051,7 @@
     // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
     if (hall.key === "cadets") {
       // порядок рядов: «Музейные уроки» (№1), «Кадетские будни» (№2), «Первые пожарные кадеты» (№3), «Проекты кадет» (№4)
-      const themeIds = ["cadets-lessons", "cadets-life", "cadets-slides", "cadets-projects"];
+      const themeIds = ["cadets-lessons", "cadets-slides", "cadets-projects"];
       const theme = themeIds.map(id => DATA.exhibits.find(e => e.id === id)).filter(Boolean);
       const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // 9 хронологических
       const all = theme.concat(kron); // 13 стендов
@@ -2061,14 +2061,15 @@
       const zs = [12, 11, 8, 7, 4, 3, 0, -1, -4, -5, -8, -9, -12, -13];
       all.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        // все стенды зала — в единой архитектуре эры-панели (как «Присяга кадета»)
         if (i % 2 === 0) {
-          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
+          const p = makeEraPanel(ex, lx, z, leftYaw, i);
           scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+          obstacles.push({ minX: lx - 1.4, maxX: lx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
         } else {
-          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
+          const p = makeEraPanel(ex, rx, z, rightYaw, i);
           scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
+          obstacles.push({ minX: rx - 1.4, maxX: rx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
         }
       });
       // эмблема школы — у задней стены (z=13.4), пара стенд+знамя центрирована на оси дорожки (x=0)
@@ -3297,7 +3298,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my1xbnvm"></script>
+<script src="assets/mobile.js?v=my31yfjo"></script>
 </body>
 </html>
 
