@@ -102,6 +102,7 @@
   .gb-item .head { font-size: 12px; color: #e9c66b; margin-bottom: 3px; }
   .gb-item .body { font-size: 13.5px; line-height: 1.55; color: #e6dac2; }
   .gb-empty { font-size: 13px; color: #9c8d72; font-style: italic; }
+  .gb-hint { font-size: 12.5px; color: #b7a582; line-height: 1.45; margin: 0 0 12px; }
 
   #start { position: absolute; inset: 0; display: flex; flex-direction: column; z-index: 40; background: #070c14; }
   #start .cover { position: relative; flex: 1; overflow: hidden; }
@@ -169,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my4lb3jj"></script>
+<script src="data.js?v=my4mxvz1"></script>
 <script>
 (function () {
   "use strict";
@@ -178,7 +179,7 @@
 
   const ROOM_W = 22, ROOM_D = 30, WALL_H = 7.2;
   const STORAGE_EXTRA = "vdpo-museum-extra-v1";
-  const STORAGE_GUEST = "vdpo-museum-guestbook-v1";
+  const GUEST_EMAIL = "kamyschinsckaya.shkola7@yandex.ru";
 
   const state = {
     hall: 0,
@@ -2774,7 +2775,8 @@
   }
 
   // ---------- книга отзывов ----------
-  function guestEntries() { return readJSON(STORAGE_GUEST, []); }
+  // Отзывы хранятся в данных сайта (data.cjs -> reviews), а не в localStorage посетителя.
+  function guestEntries() { return Array.isArray(DATA.reviews) ? DATA.reviews : []; }
 
   function openGalleryWall() {
     const photos = WALL_PHOTOS.filter(f => DATA.images[f]);
@@ -2811,7 +2813,7 @@
     const rows = list.length
       ? list.slice().reverse().map(e =>
           '<div class="gb-item"><div class="head">' + esc(e.name) + (e.from ? " · " + esc(e.from) : "") +
-          " · " + esc(e.date) + '</div><div class="body">' + esc(e.text) + '</div></div>').join("")
+          (e.date ? " · " + esc(e.date) : "") + '</div><div class="body">' + esc(e.text) + '</div></div>').join("")
       : '<div class="gb-empty">Пока записей нет. Станьте первым посетителем, оставившим отзыв.</div>';
 
     showModal(
@@ -2819,6 +2821,7 @@
       '<h2>Книга отзывов</h2>' +
       '<div class="subtitle">Записи посетителей</div>' +
       '<div class="gb-list">' + rows + '</div>' +
+      '<div class="gb-hint">Новый отзыв уходит письмом на почту музея и появляется в книге после проверки. Откроется ваша почтовая программа; если она не открылась — напишите на ' + GUEST_EMAIL + '.</div>' +
       '<div class="field"><label>Ваше имя</label><input id="gbName" maxlength="60" placeholder="Имя и фамилия"></div>' +
       '<div class="field"><label>Класс, школа или город</label><input id="gbFrom" maxlength="80" placeholder="Например, 9 «А», ССШ № 7"></div>' +
       '<div class="field"><label>Отзыв</label><textarea id="gbText" maxlength="600" placeholder="Что запомнилось в музее"></textarea></div>' +
@@ -2832,19 +2835,19 @@
       const from = el("gbFrom").value.trim();
       const text = el("gbText").value.trim();
       if (!name || !text) { toast("Заполните имя и отзыв", "", 1800); return; }
-      const now = new Date();
-      const date = now.toLocaleDateString("ru-RU") + " " + now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-      const entries = guestEntries();
-      entries.push({ name, from, text, date });
-      if (writeJSON(STORAGE_GUEST, entries)) {
-        toast("Спасибо!", "Запись добавлена в книгу отзывов", 2200);
-        openGuestBook();
-      }
+      const subject = "Отзыв о виртуальном музее пожарного дела";
+      const body = "Отзыв для книги отзывов виртуального музея пожарного дела\nМБОУ ССШ № 7, г. Камышин\n\n" +
+        "Имя: " + name + "\n" +
+        "Класс, школа или город: " + (from || "—") + "\n\n" +
+        "Отзыв:\n" + text + "\n";
+      const mailto = "mailto:" + GUEST_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      window.location.href = mailto;
+      toast("Отзыв передан в почтовую программу", "Отправьте письмо — после проверки запись появится в книге отзывов", 4200);
     };
     el("gbExport").onclick = () => {
       const entries = guestEntries();
       const content = "Книга отзывов виртуального музея пожарного дела\nМБОУ ССШ № 7, г. Камышин\n\n" +
-        entries.map(e => `[${e.date}] ${e.name}${e.from ? ", " + e.from : ""}\n${e.text}\n`).join("\n");
+        entries.map(e => `[${e.date || ""}] ${e.name}${e.from ? ", " + e.from : ""}\n${e.text}\n`).join("\n");
       download("kniga-otzyvov-muzeya.txt", content);
     };
     el("gbClose").onclick = closeModal;
@@ -3311,7 +3314,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my4lb3jj"></script>
+<script src="assets/mobile.js?v=my4mxvz1"></script>
 </body>
 </html>
 
