@@ -169,7 +169,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my4e9dhg"></script>
+<script src="data.js?v=my4lb3jj"></script>
 <script>
 (function () {
   "use strict";
@@ -2194,7 +2194,7 @@
     // зал «Экипировка и экспонаты»: стенды вдоль дорожки под углом (все обычные, не панорамы)
     if (hall.key === "equipment") {
       // остальные стенды зала расставляются отдельно (см. ниже)
-      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump", "eq-helmet-history", "eq-sizod", "eq-combat-clothes"].includes(e.id));
+      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump"].includes(e.id));
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       const zs = [11, 10, 7, 6, 3, 2, -1];
@@ -2210,6 +2210,36 @@
           obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
         }
       });
+
+      // стенд «История пожарной каски» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
+      // слева от дорожки под углом (экран повёрнут на дорожку)
+      const helmetHist = exhibitsOf("equipment").find(e => e.id === "eq-helmet-history");
+      if (helmetHist) {
+        const hlx = -5.0, hz = 10, hyaw = 1.2;
+        const hp = makeEraPanel(helmetHist, hlx, hz, hyaw, 0);
+        scene.add(hp); standMeshes.push(hp);
+        obstacles.push({ minX: hlx - 1.4, maxX: hlx + 1.4, minZ: hz - 1.2, maxZ: hz + 1.2 });
+      }
+
+      // стенд «История боевой одежды пожарного» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
+      // слева от дорожки под углом (экран повёрнут на дорожку)
+      const combatClothes = exhibitsOf("equipment").find(e => e.id === "eq-combat-clothes");
+      if (combatClothes) {
+        const clx = -5.0, clz = 4, clyaw = 1.2;
+        const cpanel = makeEraPanel(combatClothes, clx, clz, clyaw, 0);
+        scene.add(cpanel); standMeshes.push(cpanel);
+        obstacles.push({ minX: clx - 1.4, maxX: clx + 1.4, minZ: clz - 1.2, maxZ: clz + 1.2 });
+      }
+
+      // стенд «История СИЗОД» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
+      // слева от дорожки под углом (экран повёрнут на дорожку)
+      const sizodHist = exhibitsOf("equipment").find(e => e.id === "eq-sizod");
+      if (sizodHist) {
+        const slx = -5.0, slz = -2, slyaw = 1.2;
+        const spanel = makeEraPanel(sizodHist, slx, slz, slyaw, 0);
+        scene.add(spanel); standMeshes.push(spanel);
+        obstacles.push({ minX: slx - 1.4, maxX: slx + 1.4, minZ: slz - 1.2, maxZ: slz + 1.2 });
+      }
 
       // стенд «Пожарный автомобиль» (eq-engine) — вдоль правой стены, параллельно стене (экран повёрнут на дорожку),
       // дальше от передней стены, чем стоящий впереди автомобиль (x=4.4, z=-4)
@@ -2253,24 +2283,7 @@
         obstacles.push({ minX: 9.4 - 1.6, maxX: 9.4 + 1.6, minZ: 9.0 - 1.7, maxZ: 9.0 + 1.7 });
       }
 
-      // --- ЛЕВАЯ СТОРОНА: стенды (экранами к дорожке) и телега «в шахматном порядке» ---
-      // от задней стены к двери: каски 8 → СИЗОД 2 → боевая одежда -4 (у стены) → телега -10 (ближе к дорожке)
-      // чётные — у стены (x≈-8.7), нечётные — ближе к дорожке (x≈-6.0)
-
-      // 1) стенд «История пожарной каски» — у стены
-      const hist = makeBannerStele("plate-helmet-history.png", -8.7, 8, Math.PI / 2, 4.6, 3.25);
-      scene.add(hist); standMeshes.push(hist);
-      obstacles.push({ minX: -9.3, maxX: -8.1, minZ: 5.6, maxZ: 10.4 });
-
-      // 2) стенд «СИЗОД» (материал из PDF) — ближе к дорожке
-      const sizod = makeBannerStele("plate-sizod.png", -6.0, 2, Math.PI / 2, 4.6, 3.25);
-      scene.add(sizod); standMeshes.push(sizod);
-      obstacles.push({ minX: -6.6, maxX: -5.4, minZ: -0.4, maxZ: 4.4 });
-
-      // 3) стенд «Боевая одежда пожарного» (материал из PDF) — у стены (место телеги)
-      const clothes = makeBannerStele("plate-combat-clothes.png", -8.4, -4, Math.PI / 2, 4.6, 3.25);
-      scene.add(clothes); standMeshes.push(clothes);
-      obstacles.push({ minX: -9.0, maxX: -7.8, minZ: -6.4, maxZ: -1.6 });
+      // --- ЛЕВАЯ СТОРОНА: конная пожарная телега (стенды «История пожарной каски», «СИЗОД» и «Боевая одежда» убраны) ---
 
       // 4) витрина-стеллаж «Пожарные каски» — у задней стены по центру, экраном в зал
       const shelf = makeBannerStele("shelf-helmets.png", 0, 13.6, Math.PI, 4.9, 4.1);
@@ -2709,7 +2722,7 @@
       : "";
 
     showModal(
-      '<div class="cap">' + (ex.kind === "slides" ? "Зал кадетов · Презентация" : ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники" : ex.hall === "war" ? "Пожарные в годы войны" : ex.hall === "cadets" ? "Кадеты школы № 7" : "Хроника пожарной охраны") + (ex.subtitle ? " · " + esc(ex.subtitle) : "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : ex.hall === "vdpo" ? "Зал IV · ВДПО" : "Экспозиция") + '</div>' +
+      '<div class="cap">' + (ex.kind === "slides" ? "Зал кадетов · Презентация" : ex.kind === "era" ? (ex.hall === "technique" ? "История пожарной техники" : ex.hall === "war" ? "Пожарные в годы войны" : ex.hall === "cadets" ? "Кадеты школы № 7" : ex.hall === "equipment" ? "Экипировка и экспонаты" : "Хроника пожарной охраны") + (ex.subtitle ? " · " + esc(ex.subtitle) : "") : ex.kind === "relic" ? "Экспонат музея" : ex.hall === "memory" ? "Зал памяти" : ex.hall === "graduates" ? "Зал I · О школе" : ex.hall === "vdpo" ? "Зал IV · ВДПО" : "Экспозиция") + '</div>' +
       '<h2>' + esc(ex.title) + '</h2>' +
       (ex.kind === "era" ? "" : '<div class="subtitle">' + esc(ex.subtitle || "") + '</div>') +
       shot +
@@ -3298,7 +3311,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my4e9dhg"></script>
+<script src="assets/mobile.js?v=my4lb3jj"></script>
 </body>
 </html>
 
