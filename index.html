@@ -150,7 +150,7 @@
 <div id="tools" class="panel">
   <button id="btnGuest">Книга отзывов</button>
   <button id="btnHelp">Как управлять</button>
-  <div class="note">Отзывы сохраняются в браузере этого компьютера.</div>
+  <div class="note">Отзывы хранятся в книге отзывов музея на сайте.</div>
 </div>
 
 <div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my4mxvz1"></script>
+<script src="data.js?v=my61pkmn"></script>
 <script>
 (function () {
   "use strict";
@@ -1514,7 +1514,7 @@
   }
 
   // пожарный автомобиль — billboard-спрайт (поворот к камере), стоит на полу
-  function makeTruckSprite(file, x, z, h) {
+  function makeTruckSprite(file, x, z, h, sink) {
     const g = new TH.Group();
     g.position.set(x, 0, z);
     const tex = photoTexture(file);
@@ -1522,7 +1522,9 @@
       new TH.PlaneGeometry(h * 1.9, h),
       new TH.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, depthWrite: false, side: TH.DoubleSide })
     );
-    pl.position.y = h / 2;
+    // sink — на сколько опустить спрайт ниже уровня пола: нижняя часть уходит под пол
+    // (скрывается полом), машина визуально стоит плотнее/ниже
+    pl.position.y = h / 2 - (sink || 0);
     g.add(pl);
     // подгоняем ширину под реальный аспект картинки (машина широкая)
     const loadImg = new Image();
@@ -2139,6 +2141,37 @@
           obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
         }
       });
+      // Эмблема пожарной охраны — на стене слева от двери в следующий зал «История пожарной техники»
+      // (z=-14.55), как «Герб школы» в «Мы кадеты», без стенда и коллизии. Пропорции 800×754.
+      {
+        const emW = 2.6, emH = emW * 754 / 800;
+        const g = new TH.Group();
+        const em = new TH.Mesh(new TH.PlaneGeometry(emW, emH),
+          new TH.MeshStandardMaterial({ map: photoTexture("history-emblem.png"), transparent: true, alphaTest: 0.3, roughness: 0.85 }));
+        em.position.set(-4.3, 1.35 + emH / 2, -ROOM_D / 2 + 0.45);
+        g.add(em);
+        const emLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
+        emLight.position.set(-4.3, 1.35 + emH + 0.6, -ROOM_D / 2 + 2.0);
+        g.add(emLight);
+        scene.add(g);
+        standMeshes.push(g);
+      }
+      // Картина «Тушение пожара. 1904–1906 г. Санкт-Петербург» — на задней стене по центру (z=+14.55),
+      // лицом в зал, без стенда и коллизии. Пропорции 1008×796.
+      {
+        const pfW = 4.0, pfH = pfW * 796 / 1008;
+        const g = new TH.Group();
+        const pf = new TH.Mesh(new TH.PlaneGeometry(pfW, pfH),
+          new TH.MeshStandardMaterial({ map: photoTexture("history-fire-1904.jpg"), roughness: 0.8 }));
+        pf.position.set(0, 1.55 + pfH / 2, ROOM_D / 2 - 0.45);
+        pf.rotation.y = Math.PI;
+        g.add(pf);
+        const pfLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
+        pfLight.position.set(0, 1.55 + pfH + 0.6, ROOM_D / 2 - 2.0);
+        g.add(pfLight);
+        scene.add(g);
+        standMeshes.push(g);
+      }
     }
 
     // зал «Пожарные в годы войны»: все стенды (тематические + панели) вдоль дорожки одной строкой
@@ -2195,7 +2228,7 @@
     // зал «Экипировка и экспонаты»: стенды вдоль дорожки под углом (все обычные, не панорамы)
     if (hall.key === "equipment") {
       // остальные стенды зала расставляются отдельно (см. ниже)
-      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump"].includes(e.id));
+      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump", "eq-pmg1"].includes(e.id));
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       const zs = [11, 10, 7, 6, 3, 2, -1];
@@ -2242,21 +2275,16 @@
         obstacles.push({ minX: slx - 1.4, maxX: slx + 1.4, minZ: slz - 1.2, maxZ: slz + 1.2 });
       }
 
-      // стенд «Пожарный автомобиль» (eq-engine) — вдоль правой стены, параллельно стене (экран повёрнут на дорожку),
-      // дальше от передней стены, чем стоящий впереди автомобиль (x=4.4, z=-4)
-      const eng = exhibitsOf("equipment").find(e => e.id === "eq-engine");
-      if (eng) {
-        const p = makeStand(eng, 9.4, -2, -Math.PI / 2);
-        scene.add(p); standMeshes.push(p);
-        obstacles.push({ minX: 9.4 - 1.6, maxX: 9.4 + 1.6, minZ: -2 - 1.7, maxZ: -2 + 1.7 });
-      }
-
       // пожарный автомобиль «АЦ на базе КАМАЗ» — стоит на свободном месте (справа от дорожки),
-      // billboard-спрайт (поворачивается к посетителю), реалистичные пропорции
+      // billboard-спрайт (поворачивается к посетителю), реалистичные пропорции.
+      // Отдельного стенда «Пожарный автомобиль» в зале нет: карточка экспоната eq-engine
+      // привязана к самому автомобилю — клик по нему или E рядом с ним открывает карточку.
       const truck = makeTruckSprite("fire-truck.png", 4.4, -4, 2.9);
-      scene.add(truck); figureSprites.push(truck);
+      truck.userData.exhibitId = "eq-engine";
+      truck.userData.kind = "relic";
+      scene.add(truck); figureSprites.push(truck); standMeshes.push(truck);
       // табличка «АЦ на базе автомобиля КАМАЗ» перед кабиной автомобиля, на полу, под углом как стенды
-      // (новая латунная табличка — вырезка с фото, прозрачный фон)
+      // (новая латунная табличка — вырезка с фото, прозрачный фон); клик по ней тоже открывает карточку
       const truckSignTex = new TH.TextureLoader().load(DATA.images["sign-kamaz.png"]);
       truckSignTex.colorSpace = TH.SRGBColorSpace;
       const truckSignH = 0.85;
@@ -2267,21 +2295,45 @@
       );
       truckSign.position.set(2.9, truckSignH / 2, -4.6);
       truckSign.rotation.y = -1.2;
+      truckSign.userData = { exhibitId: "eq-engine" };
       scene.add(truckSign); standMeshes.push(truckSign);
 
-      // стеклянная витрина с моделями пожарных машин — дальше всего от передней стены, между стеной и дорожкой,
-      // позади стенда «Пожарный автомобиль» и автомобиля
-      const dc = makeDisplayCase("display-model.png", 5.6, 3.5, -Math.PI / 2);
-      scene.add(dc); standMeshes.push(dc);
-      obstacles.push({ minX: 4.5, maxX: 6.7, minZ: 2.6, maxZ: 4.4 });
+      // пожарная машина ПМГ-1 (шасси ГАЗ-АА) — на месте прежней витрины «Модели пожарных автомобилей»
+      // (5.6, 3.5); billboard-спрайт (поворачивается к посетителю), ракурс три четверти
+      // (лестница на крыше, цистерна, жёлтый ящик, красная «полуторка»), низ изображения = пол (y=0).
+      // Высота 2,6 м, ширина ≈3,4 м (1051×813). Спрайт опущен на 0,12 м ниже пола (sink):
+      // ближнее колесо чуть входит в пол, машина стоит плотнее и не «висит».
+      // Карточка eq-pmg1 привязана к автомобилю.
+      const pmg = makeTruckSprite("eq-pmg1.png", 5.6, 3.5, 2.6, 0.12);
+      pmg.userData.exhibitId = "eq-pmg1";
+      pmg.userData.kind = "relic";
+      scene.add(pmg); figureSprites.push(pmg); standMeshes.push(pmg);
+      obstacles.push({ minX: 4.6, maxX: 6.6, minZ: 2.4, maxZ: 4.6 });
 
-      // стенд «Ручной пожарный насос» (eq-pump) — вдоль правой стены, на одном уровне (по x) со стендом
-      // «Пожарный автомобиль» (x=9.4), дальше витрины; экран повёрнут на дорожку
+      // латунная табличка «ГАЗ-АА ПМГ-1» на подставке — между автомобилем ПМГ-1 и дорожкой,
+      // лицевой стороной к дорожке (-x); вырезка sign-pmg1.png (прозрачный фон), клик открывает карточку
+      const pmgSignTex = new TH.TextureLoader().load(DATA.images["sign-pmg1.png"]);
+      pmgSignTex.colorSpace = TH.SRGBColorSpace;
+      const pmgSignH = 1.0;
+      const pmgSignW = pmgSignH * (543 / 693);
+      const pmgSign = new TH.Mesh(
+        new TH.PlaneGeometry(pmgSignW, pmgSignH),
+        new TH.MeshBasicMaterial({ map: pmgSignTex, transparent: true, alphaTest: 0.25, side: TH.DoubleSide })
+      );
+      pmgSign.position.set(3.95, pmgSignH / 2, 4.75); // перед машиной, со стороны дорожки; не заслоняет передние колёса
+      pmgSign.rotation.y = -Math.PI / 2;            // лицевой стороной к дорожке (-x)
+      pmgSign.userData = { exhibitId: "eq-pmg1" };
+      scene.add(pmgSign); standMeshes.push(pmgSign);
+
+      // стенд «Ручной пожарный насос» (eq-pump) — напротив стенда «История пожарной каски»:
+      // тот стоит слева от дорожки в (-5.0, 10) с поворотом 1.2, этот — справа от дорожки
+      // в (5.0, 10) с поворотом −1.2 (зеркально, как стенды в остальных залах); экраном на дорожку
       const pump = exhibitsOf("equipment").find(e => e.id === "eq-pump");
       if (pump) {
-        const p = makeStand(pump, 9.4, 9.0, -Math.PI / 2);
+        const px = 5.0, pz = 10.0;
+        const p = makeStand(pump, px, pz, -1.2);
         scene.add(p); standMeshes.push(p);
-        obstacles.push({ minX: 9.4 - 1.6, maxX: 9.4 + 1.6, minZ: 9.0 - 1.7, maxZ: 9.0 + 1.7 });
+        obstacles.push({ minX: px - 1.6, maxX: px + 1.6, minZ: pz - 1.7, maxZ: pz + 1.7 });
       }
 
       // --- ЛЕВАЯ СТОРОНА: конная пожарная телега (стенды «История пожарной каски», «СИЗОД» и «Боевая одежда» убраны) ---
@@ -3314,7 +3366,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my4mxvz1"></script>
+<script src="assets/mobile.js?v=my61pkmn"></script>
 </body>
 </html>
 
