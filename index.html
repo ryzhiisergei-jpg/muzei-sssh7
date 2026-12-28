@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my61pkmn"></script>
+<script src="data.js?v=my7m31nm"></script>
 <script>
 (function () {
   "use strict";
@@ -2049,6 +2049,23 @@
       const vb = makeBannerStele("vestibule-banner.jpg", 0, 13.4, Math.PI, 4.4, 2.95);
       scene.add(vb); standMeshes.push(vb);
       obstacles.push({ minX: -2.4, maxX: 2.4, minZ: 12.4, maxZ: 14.4 });
+
+      // золотая надпись «Помнить. Гордиться. Быть достойными!» — на стене слева от двери в следующий зал
+      // (вырезка с прозрачным фоном vestibule-motto.png, 793×1064; лицом в зал, декоративная)
+      {
+        const motW = 2.6, motH = motW * 1064 / 793;
+        const motX = -4.3, motY = 1.35, motZ = -ROOM_D / 2 + 0.45;
+        const motG = new TH.Group();
+        motG.position.set(motX, 0, motZ);
+        const mot = new TH.Mesh(new TH.PlaneGeometry(motW, motH),
+          new TH.MeshStandardMaterial({ map: photoTexture("vestibule-motto.png"), transparent: true, alphaTest: 0.3, roughness: 0.8 }));
+        mot.position.set(0, motY + motH / 2, 0);
+        motG.add(mot);
+        const motLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
+        motLight.position.set(0, motY + motH + 0.6, 2.0);
+        motG.add(motLight);
+        scene.add(motG); standMeshes.push(motG);
+      }
     }
 
     // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
@@ -2119,6 +2136,17 @@
           obstacles.push({ minX: rx - 1.4, maxX: rx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
         }
       });
+      // Панно «История пожарной техники» — на задней стене во всю стену по ширине и высоте
+      // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом),
+      // лицом в зал, без стенда и коллизии. Пропорции 1376×752 растянуты под геометрию стены.
+      {
+        const pnW = ROOM_W - 0.8, pnH = WALL_H;
+        const pn = new TH.Mesh(new TH.PlaneGeometry(pnW, pnH),
+          new TH.MeshStandardMaterial({ map: photoTexture("technique-title-poster.jpg"), roughness: 0.85 }));
+        pn.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
+        pn.rotation.y = Math.PI;
+        scene.add(pn); standMeshes.push(pn);
+      }
     }
 
     // зал «История пожарной охраны России»: все стенды (тематические + эпохи) вдоль дорожки одной строкой
@@ -2156,21 +2184,32 @@
         scene.add(g);
         standMeshes.push(g);
       }
-      // Картина «Тушение пожара. 1904–1906 г. Санкт-Петербург» — на задней стене по центру (z=+14.55),
-      // лицом в зал, без стенда и коллизии. Пропорции 1008×796.
+      // Картина «Тушение пожара. 1904–1906 г. Санкт-Петербург» — перенесена на правую стену по центру
+      // (x=+10.55, z=0, середина стены по высоте), лицом в зал, без стенда и коллизии. Пропорции 1008×796.
       {
         const pfW = 4.0, pfH = pfW * 796 / 1008;
         const g = new TH.Group();
         const pf = new TH.Mesh(new TH.PlaneGeometry(pfW, pfH),
           new TH.MeshStandardMaterial({ map: photoTexture("history-fire-1904.jpg"), roughness: 0.8 }));
-        pf.position.set(0, 1.55 + pfH / 2, ROOM_D / 2 - 0.45);
-        pf.rotation.y = Math.PI;
+        pf.position.set(ROOM_W / 2 - 0.45, WALL_H / 2, 0);
+        pf.rotation.y = -Math.PI / 2;
         g.add(pf);
         const pfLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
-        pfLight.position.set(0, 1.55 + pfH + 0.6, ROOM_D / 2 - 2.0);
+        pfLight.position.set(ROOM_W / 2 - 1.5, WALL_H / 2 + pfH / 2 + 0.6, 0);
         g.add(pfLight);
         scene.add(g);
         standMeshes.push(g);
+      }
+      // Панно «История пожарной охраны России» — на задней стене во всю стену по ширине и высоте
+      // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом),
+      // лицом в зал, без стенда и коллизии. Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const pnW = ROOM_W - 0.8, pnH = WALL_H;
+        const pn = new TH.Mesh(new TH.PlaneGeometry(pnW, pnH),
+          new TH.MeshStandardMaterial({ map: photoTexture("history-title-poster.jpg"), roughness: 0.85 }));
+        pn.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
+        pn.rotation.y = Math.PI;
+        scene.add(pn); standMeshes.push(pn);
       }
     }
 
@@ -2253,6 +2292,17 @@
         const hp = makeEraPanel(helmetHist, hlx, hz, hyaw, 0);
         scene.add(hp); standMeshes.push(hp);
         obstacles.push({ minX: hlx - 1.4, maxX: hlx + 1.4, minZ: hz - 1.2, maxZ: hz + 1.2 });
+      }
+
+      // стенд «Экипировка пожарного: от теплоотражательного костюма к современной боевой одежде» —
+      // между «Историей пожарной каски» (z=10) и «Историей боевой одежды» (z=4), та же архитектура (makeEraPanel),
+      // слева от дорожки под углом (экран повёрнут на дорожку)
+      const protectiveSuit = exhibitsOf("equipment").find(e => e.id === "eq-protective-suit");
+      if (protectiveSuit) {
+        const psx = -5.0, psz = 7, psyaw = 1.2;
+        const psp = makeEraPanel(protectiveSuit, psx, psz, psyaw, 0);
+        scene.add(psp); standMeshes.push(psp);
+        obstacles.push({ minX: psx - 1.4, maxX: psx + 1.4, minZ: psz - 1.2, maxZ: psz + 1.2 });
       }
 
       // стенд «История боевой одежды пожарного» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
@@ -3366,7 +3416,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my61pkmn"></script>
+<script src="assets/mobile.js?v=my7m31nm"></script>
 </body>
 </html>
 
