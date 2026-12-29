@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my7m31nm"></script>
+<script src="data.js?v=my91ixjd"></script>
 <script>
 (function () {
   "use strict";
@@ -1494,6 +1494,7 @@
     );
     pl.position.y = h / 2;
     g.add(pl);
+    g.userData = { figureSprite: true };
     // подгоняем ширину под реальное соотношение сторон картинки (аспект высота/ширина = r)
     const loadImg = new Image();
     const url = DATA.images[file];
@@ -1509,7 +1510,6 @@
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.015;
     g.add(sh);
-    g.userData = { figureSprite: true };
     return g;
   }
 
@@ -2152,13 +2152,15 @@
     // зал «История пожарной охраны России»: все стенды (тематические + эпохи) вдоль дорожки одной строкой
     if (hall.key === "history") {
       const theme = exhibitsOf("history").filter(e => !e.circle);   // 4 тематических
-      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "history"); // 13 панелей эпох
-      const all = theme.concat(kron); // 17 стендов
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "history"); // 12 панелей эпох
+      const all = theme.concat(kron); // 16 стендов
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
-      const zs = [13, 12, 9, 8, 5, 4, 1, 0, -3, -4, -7, -8, -11, -12, -13, -14, -15];
+      // слева и справа от дорожки — по 8 стендов, пары напротив друг друга на одинаковых
+      // расстояниях: шаг 26/7 ≈ 3,71 м, от z=+13 (задняя стена) до z=−13 (дверь)
+      const stepZ = 26 / 7;
       all.forEach((ex, i) => {
-        const z = zs[i] !== undefined ? zs[i] : (12 - i);
+        const z = 13 - Math.floor(i / 2) * stepZ;
         if (i % 2 === 0) {
           const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
           scene.add(p); standMeshes.push(p);
@@ -2169,34 +2171,21 @@
           obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
         }
       });
-      // Эмблема пожарной охраны — на стене слева от двери в следующий зал «История пожарной техники»
-      // (z=-14.55), как «Герб школы» в «Мы кадеты», без стенда и коллизии. Пропорции 800×754.
+      // Эмблема пожарной охраны — на передней стене слева от двери в следующий зал «История пожарной техники»
+      // (z=-14.55), по центру свободного участка стены между левым углом (x=-10.6 — внутренняя грань
+      // боковой стены) и левым наличником двери (x=-1.8): центр x=-6.2; по высоте — середина стены
+      // y=WALL_H/2=3.6. Без стенда и коллизии. Пропорции 800×754.
       {
         const emW = 2.6, emH = emW * 754 / 800;
+        const emX = -6.2, emY = WALL_H / 2;
         const g = new TH.Group();
         const em = new TH.Mesh(new TH.PlaneGeometry(emW, emH),
           new TH.MeshStandardMaterial({ map: photoTexture("history-emblem.png"), transparent: true, alphaTest: 0.3, roughness: 0.85 }));
-        em.position.set(-4.3, 1.35 + emH / 2, -ROOM_D / 2 + 0.45);
+        em.position.set(emX, emY, -ROOM_D / 2 + 0.45);
         g.add(em);
         const emLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
-        emLight.position.set(-4.3, 1.35 + emH + 0.6, -ROOM_D / 2 + 2.0);
+        emLight.position.set(emX, emY + emH / 2 + 0.6, -ROOM_D / 2 + 2.0);
         g.add(emLight);
-        scene.add(g);
-        standMeshes.push(g);
-      }
-      // Картина «Тушение пожара. 1904–1906 г. Санкт-Петербург» — перенесена на правую стену по центру
-      // (x=+10.55, z=0, середина стены по высоте), лицом в зал, без стенда и коллизии. Пропорции 1008×796.
-      {
-        const pfW = 4.0, pfH = pfW * 796 / 1008;
-        const g = new TH.Group();
-        const pf = new TH.Mesh(new TH.PlaneGeometry(pfW, pfH),
-          new TH.MeshStandardMaterial({ map: photoTexture("history-fire-1904.jpg"), roughness: 0.8 }));
-        pf.position.set(ROOM_W / 2 - 0.45, WALL_H / 2, 0);
-        pf.rotation.y = -Math.PI / 2;
-        g.add(pf);
-        const pfLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
-        pfLight.position.set(ROOM_W / 2 - 1.5, WALL_H / 2 + pfH / 2 + 0.6, 0);
-        g.add(pfLight);
         scene.add(g);
         standMeshes.push(g);
       }
@@ -2210,6 +2199,30 @@
         pn.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
         pn.rotation.y = Math.PI;
         scene.add(pn); standMeshes.push(pn);
+      }
+      // Панно «Летопись истории пожарной охраны России» — на правой стене во всю стену
+      // (ROOM_D × WALL_H; x=+10.38 — перед плинтусом и золотым карнизом, как у панно на
+      // задней стене), лицом в зал, без стенда и коллизии. Пропорции 1280×720
+      // растянуты под геометрию стены. Картина «Тушение пожара. 1904–1906 г.» на правой
+      // стене заменена этим панно.
+      {
+        const chW = ROOM_D, chH = WALL_H;
+        const ch = new TH.Mesh(new TH.PlaneGeometry(chW, chH),
+          new TH.MeshStandardMaterial({ map: photoTexture("history-chronicle-poster.jpg"), roughness: 0.85 }));
+        ch.position.set(ROOM_W / 2 - 0.62, WALL_H / 2, 0);
+        ch.rotation.y = -Math.PI / 2;
+        scene.add(ch); standMeshes.push(ch);
+      }
+      // Картина «Летопись истории пожарной охраны России» (XIV–XVII века) — на левой стене
+      // во всю стену (ROOM_D × WALL_H; x=−10.38 — перед плинтусом и золотым карнизом),
+      // лицом в зал, без стенда и коллизии. Пропорции 1280×760 растянуты под геометрию стены.
+      {
+        const lgW = ROOM_D, lgH = WALL_H;
+        const lg = new TH.Mesh(new TH.PlaneGeometry(lgW, lgH),
+          new TH.MeshStandardMaterial({ map: photoTexture("history-chronicle-left.jpg"), roughness: 0.85 }));
+        lg.position.set(-ROOM_W / 2 + 0.62, WALL_H / 2, 0);
+        lg.rotation.y = Math.PI / 2;
+        scene.add(lg); standMeshes.push(lg);
       }
     }
 
@@ -3416,7 +3429,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my7m31nm"></script>
+<script src="assets/mobile.js?v=my91ixjd"></script>
 </body>
 </html>
 
