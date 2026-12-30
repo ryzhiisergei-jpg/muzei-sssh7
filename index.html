@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my91ixjd"></script>
+<script src="data.js?v=my9yxv3q"></script>
 <script>
 (function () {
   "use strict";
@@ -234,6 +234,7 @@
   let standMeshes = [];
   let figureSprites = [];
   let currentRoom = null;
+  let plasmaTV = null;      // плазменная панель с презентацией в зале «История пожарной охраны»
   let doorInfo = null;
   let slideNav = null;
 
@@ -1099,26 +1100,30 @@
     box(0.3, 4.4, 0.4, gold, 1.65, 2.2, 0.06, doorG);
     box(3.9, 0.28, 0.42, gold, 0, 4.32, 0.06, doorG);
 
-    // табличка над дверью
-    const signMesh = new TH.Mesh(new TH.PlaneGeometry(4.4, 1.05),
-      new TH.MeshStandardMaterial({
-        map: makeDoorSignTexture(nextHall ? nextHall.title : "Выход из музея", nextHall ? nextHall.subtitle : "Спасибо за визит"),
-        roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.4
-      }));
-    signMesh.position.set(0, 4.95, 0.08);
-    doorG.add(signMesh);
+    // Табличка с названием следующего зала над дверью и дублирующая табличка сбоку
+    // сняты по просьбе заказчика (29–30.12.2026): дверь читается по самой картинке двери,
+    // а место справа от двери занимает плазменная панель.
+    if (hall.key !== "history") {
+      const signMesh = new TH.Mesh(new TH.PlaneGeometry(4.4, 1.05),
+        new TH.MeshStandardMaterial({
+          map: makeDoorSignTexture(nextHall ? nextHall.title : "Выход из музея", nextHall ? nextHall.subtitle : "Спасибо за визит"),
+          roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.4
+        }));
+      signMesh.position.set(0, 4.95, 0.08);
+      doorG.add(signMesh);
 
-    // дублирующая табличка сбоку от проёма — её видно, даже если верх закрыт панелью
-    const plaque = new TH.Mesh(new TH.PlaneGeometry(2.5, 0.68),
-      new TH.MeshStandardMaterial({
-        map: makeDoorSignTexture(nextHall ? "→ " + nextHall.title : "Выход", nextHall ? "следующий зал" : ""),
-        roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.35
-      }));
-    plaque.position.set(3.15, 2.7, 0.12);
-    doorG.add(plaque);
-    const plaqueLight = new TH.PointLight(0xffe0b0, 5, 5, 2);
-    plaqueLight.position.set(3.15, 3.2, 1.0);
-    doorG.add(plaqueLight);
+      // дублирующая табличка сбоку от проёма — её видно, даже если верх закрыт панелью
+      const plaque = new TH.Mesh(new TH.PlaneGeometry(2.5, 0.68),
+        new TH.MeshStandardMaterial({
+          map: makeDoorSignTexture(nextHall ? "→ " + nextHall.title : "Выход", nextHall ? "следующий зал" : ""),
+          roughness: 0.9, emissive: 0x2a2015, emissiveIntensity: 0.35
+        }));
+      plaque.position.set(3.15, 2.7, 0.12);
+      doorG.add(plaque);
+      const plaqueLight = new TH.PointLight(0xffe0b0, 5, 5, 2);
+      plaqueLight.position.set(3.15, 3.2, 1.0);
+      doorG.add(plaqueLight);
+    }
 
     // подсветка входа и дорожка на полу
     const doorLight = new TH.PointLight(0xffd9a0, 18, 14, 2);
@@ -1946,6 +1951,7 @@
     figureSprites = [];
     if (panoramaGroup) { scene.remove(panoramaGroup); panoramaGroup = null; }
     if (boardGroup) { scene.remove(boardGroup); boardGroup = null; }
+    plasmaTV = null;
     const hall = DATA.halls[index];
     const list = exhibitsOf(hall.key).filter(e => !e.circle);
 
@@ -2149,28 +2155,10 @@
       }
     }
 
-    // зал «История пожарной охраны России»: все стенды (тематические + эпохи) вдоль дорожки одной строкой
+    // зал «История пожарной охраны России»: напольных стендов нет — убраны по просьбе
+    // заказчика 30.12.2026. Остаются настенные экспозиции: эмблема, панно на задней и
+    // боковых стенах и плазменная панель с презентацией справа от двери.
     if (hall.key === "history") {
-      const theme = exhibitsOf("history").filter(e => !e.circle);   // 4 тематических
-      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "history"); // 12 панелей эпох
-      const all = theme.concat(kron); // 16 стендов
-      const leftYaw = 1.2, rightYaw = -1.2;
-      const lx = -5.0, rx = 5.0;
-      // слева и справа от дорожки — по 8 стендов, пары напротив друг друга на одинаковых
-      // расстояниях: шаг 26/7 ≈ 3,71 м, от z=+13 (задняя стена) до z=−13 (дверь)
-      const stepZ = 26 / 7;
-      all.forEach((ex, i) => {
-        const z = 13 - Math.floor(i / 2) * stepZ;
-        if (i % 2 === 0) {
-          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
-        } else {
-          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
-        }
-      });
       // Эмблема пожарной охраны — на передней стене слева от двери в следующий зал «История пожарной техники»
       // (z=-14.55), по центру свободного участка стены между левым углом (x=-10.6 — внутренняя грань
       // боковой стены) и левым наличником двери (x=-1.8): центр x=-6.2; по высоте — середина стены
@@ -2188,6 +2176,82 @@
         g.add(emLight);
         scene.add(g);
         standMeshes.push(g);
+      }
+      // Плазменная панель на передней стене справа от двери в следующий зал (между правым
+      // наличником двери x=+2.1 и правой стеной x=+10.6; центр участка x=+6.35), по центру
+      // по высоте y=3.6. В неё встроена презентация «История пожарной охраны России»
+      // (17 слайдов hist-tv-01…17.jpg): слайды сменяются сами и листаются вручную —
+      // клик по левой/правой части экрана, клавиши ←/→ или PgUp/PgDn, когда смотришь на экран.
+      // Лёгкая коллизия, чтобы посетитель не проходил сквозь панель.
+      {
+        const tvW = 4.6, tvH = tvW * 9 / 16;          // 4.6 × 2.5875 — панель 16:9
+        const tvX = 6.35, tvY = 3.6, tvZ = -ROOM_D / 2 + 0.37; // на 0,17 м от стены (внутренняя грань z=-15)
+        const frameMat = mat(0x0b0b0d, 0.35, 0.6);     // тёмная глянцевая рамка
+        const tvCv = document.createElement("canvas");
+        tvCv.width = 1280; tvCv.height = 720;
+        const tvCtx = tvCv.getContext("2d");
+        tvCtx.fillStyle = "#101010"; tvCtx.fillRect(0, 0, 1280, 720);
+        const tvTex = new TH.CanvasTexture(tvCv);
+        try { tvTex.colorSpace = TH.SRGBColorSpace; } catch (e) {}
+        tvTex.needsUpdate = true;
+
+        const tvGroup = new TH.Group();
+        tvGroup.position.set(tvX, tvY, tvZ);
+        // корпус панели (чуть толще экрана), рамка и подложка
+        box(tvW + 0.26, tvH + 0.26, 0.12, frameMat, 0, 0, 0.02, tvGroup);
+        box(tvW + 0.10, tvH + 0.10, 0.14, mat(0x1b1b1f, 0.3, 0.5), 0, 0, 0.03, tvGroup);
+        // экран
+        const screen = new TH.Mesh(new TH.PlaneGeometry(tvW, tvH),
+          new TH.MeshBasicMaterial({ map: tvTex, toneMapped: false }));
+        screen.position.set(0, 0, 0.125);
+        tvGroup.add(screen);
+        // рамка-бортик по краю экрана (тонкая, 3 см)
+        const edge = mat(0x050505, 0.25, 0.2);
+        box(tvW + 0.06, 0.05, 0.06, edge, 0, tvH / 2 + 0.03, 0.13, tvGroup);
+        box(tvW + 0.06, 0.05, 0.06, edge, 0, -tvH / 2 - 0.03, 0.13, tvGroup);
+        box(0.05, tvH + 0.06, 0.06, edge, -tvW / 2 - 0.03, 0, 0.13, tvGroup);
+        box(0.05, tvH + 0.06, 0.06, edge, tvW / 2 + 0.03, 0, 0.13, tvGroup);
+        // подставка-крепление к стене и провод вниз (просто детали для правдоподобия)
+        box(0.16, 0.16, 0.22, edge, 0, 0, -0.06, tvGroup);
+        box(tvW + 0.5, 0.08, 0.16, mat(0x141414, 0.5, 0.4), 0, -tvH / 2 - 0.17, 0.04, tvGroup); // полка-саундбар
+        const tvLight = new TH.PointLight(0xfff4dc, 6, 9, 2);
+        tvLight.position.set(0, 0.4, 1.3);
+        tvGroup.add(tvLight);
+
+        // --- показ слайдов ---
+        const tvSlides = [];
+        for (let k = 1; k <= 17; k++) tvSlides.push("hist-tv-" + String(k).padStart(2, "0") + ".jpg");
+        const tvImgs = [];
+        let tvIdx = 0, tvLoaded = 0;
+        const tvTotal = tvSlides.length;
+        const tvState = { idx: 0, total: tvTotal, timer: 0, period: 6000, last: 0 };
+        tvState.draw = function () {
+          const im = tvImgs[tvState.idx];
+          if (im && im.complete && im.naturalWidth) {
+            tvCtx.drawImage(im, 0, 0, tvCv.width, tvCv.height);
+            tvTex.needsUpdate = true;
+          }
+        };
+        tvState.show = function (i) {
+          tvState.idx = ((i % tvTotal) + tvTotal) % tvTotal;
+          tvState.timer = 0;
+          tvState.draw();
+        };
+        tvState.next = function () { tvState.show(tvState.idx + 1); };
+        tvState.prev = function () { tvState.show(tvState.idx - 1); };
+        tvSlides.forEach(function (f, i) {
+          const im = new Image();
+          im.onload = function () { tvLoaded++; if (i === tvState.idx) tvState.draw(); };
+          im.src = DATA.images[f];
+          tvImgs.push(im);
+        });
+
+        tvGroup.userData = { plasmaTV: true, tvState: tvState,
+          bounds: { minX: tvX - tvW / 2, maxX: tvX + tvW / 2, minY: tvY - tvH / 2, maxY: tvY + tvH / 2, z: tvZ + 0.13 } };
+        scene.add(tvGroup);
+        standMeshes.push(tvGroup);
+        plasmaTV = tvGroup;
+        obstacles.push({ minX: tvX - tvW / 2 - 0.3, maxX: tvX + tvW / 2 + 0.3, minZ: -ROOM_D / 2, maxZ: tvZ + 0.35 });
       }
       // Панно «История пожарной охраны России» — на задней стене во всю стену по ширине и высоте
       // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом),
@@ -3131,6 +3195,12 @@
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     updateFlame();
+    // плазменная панель: автоматическое перелистывание слайдов презентации
+    if (plasmaTV && !paused && state.phase === "play" && plasmaTV.userData.tvState) {
+      const ts = plasmaTV.userData.tvState;
+      ts.timer += dt;
+      if (ts.timer >= ts.period) ts.next();
+    }
     if (markerGlow && markerGlow.visible) {
       const ms = 1 + Math.sin(performance.now() * 0.006) * 0.08;
       markerMesh.scale.set(ms, ms, 1);
@@ -3184,10 +3254,28 @@
     const hits = raycaster.intersectObjects(standMeshes, true);
     for (const h of hits) {
       let obj = h.object;
-      while (obj && !(obj.userData && (obj.userData.exhibitId || obj.userData.kiosk))) obj = obj.parent;
+      while (obj && !(obj.userData && (obj.userData.exhibitId || obj.userData.kiosk || obj.userData.plasmaTV))) obj = obj.parent;
       if (obj && obj.userData) return obj;
     }
     return null;
+  }
+
+  // клик по плазменной панели: левая треть — назад, правая — вперёд, середина — вперёд
+  function tvClick(cx) {
+    if (!plasmaTV || !plasmaTV.userData.tvState) return;
+    const ts = plasmaTV.userData.tvState;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const p = plasmaTV.userData.bounds;
+    // проекция центра панели, чтобы понять долю экрана по горизонтали
+    let cxTv = rect.left + rect.width / 2;
+    try {
+      camera.updateMatrixWorld(true);
+      const v = new TH.Vector3((p.minX + p.maxX) / 2, (p.minY + p.maxY) / 2, p.z).project(camera);
+      cxTv = rect.left + (v.x + 1) / 2 * rect.width;
+      const wHalf = Math.abs(((new TH.Vector3(p.maxX, (p.minY + p.maxY) / 2, p.z).project(camera).x + 1) / 2 * rect.width) - ((v.x + 1) / 2 * rect.width));
+      const dx = cx - cxTv;
+      if (dx < -wHalf * 0.28) ts.prev(); else ts.next();
+    } catch (e) { ts.next(); }
   }
 
   function pickFloor(cx, cy) {
@@ -3238,6 +3326,7 @@
     }
     const stand = pickStand(cx, cy);
     if (stand) {
+      if (stand.userData && stand.userData.plasmaTV) { tvClick(cx); return; }
       const p = approachPoint(stand);
       pendingPoint = { x: p.x, z: p.z, stand: stand };
       showMarker(p.x, p.z);
@@ -3251,7 +3340,7 @@
   }
 
   function bindInput() {
-    const CODES = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyR", "KeyE", "Space"];
+    const CODES = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyR", "KeyE", "Space", "PageUp", "PageDown"];
     function isText(t) {
       if (!t || !t.tagName) return false;
       return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable;
@@ -3268,7 +3357,23 @@
       const code = codeOf(e);
       if (CODES.includes(code)) e.preventDefault();
       keys[code] = true;
-      if (code === "KeyE" && !e.repeat && state.phase === "play") openTarget(nearestTarget());
+      if (code === "KeyE" && !e.repeat && state.phase === "play") {
+        const t = nearestTarget();
+        if (t && t.userData && t.userData.plasmaTV && t.userData.tvState) { t.userData.tvState.next(); return; }
+        openTarget(t);
+      }
+      // ←/→ у плазменной панели листают слайды, если посетитель смотрит на экран
+      if (plasmaTV && plasmaTV.userData.tvState && state.phase === "play" && (code === "ArrowLeft" || code === "ArrowRight" || code === "PageUp" || code === "PageDown") && !e.repeat) {
+        const b = plasmaTV.userData.bounds;
+        // смотрим ли в сторону передней стены и стоим перед панелью
+        const tvCx = (b.minX + b.maxX) / 2;
+        const looking = Math.cos(camYaw) > 0.5 && Math.abs(player.pos.x - tvCx) < 6 && player.pos.z > -ROOM_D / 2 + 1.0 && player.pos.z < -ROOM_D / 2 + 10;
+        if (looking) {
+          const ts = plasmaTV.userData.tvState;
+          if (code === "ArrowLeft" || code === "PageUp") ts.prev(); else ts.next();
+          return;
+        }
+      }
       if (e.key === "Escape") { pendingPoint = null; hideMarker(); closeModal(); }
     });
     window.addEventListener("keyup", e => { if (isText(e.target)) return; keys[codeOf(e)] = false; });
@@ -3393,6 +3498,7 @@
       click: handleSceneClick,
       pending: () => pendingPoint,
       walk: () => walkSeg,
+      tv: () => (plasmaTV && plasmaTV.userData.tvState) ? { idx: plasmaTV.userData.tvState.idx, total: plasmaTV.userData.tvState.total, timer: +plasmaTV.userData.tvState.timer.toFixed(1), period: plasmaTV.userData.tvState.period } : null,
       marker: () => !!(markerGlow && markerGlow.visible),
       cam: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ry: camera.rotation.y, rx: camera.rotation.x }),
       dbgStand: (cx, cy) => {
@@ -3429,7 +3535,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my91ixjd"></script>
+<script src="assets/mobile.js?v=my9yxv3q"></script>
 </body>
 </html>
 
