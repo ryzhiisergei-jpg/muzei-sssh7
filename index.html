@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=myaciqva"></script>
+<script src="data.js?v=myadfgzv"></script>
 <script>
 (function () {
   "use strict";
@@ -2211,24 +2211,25 @@
       }
     }
 
-    // зал «История пожарной техники»: панорама tec-* вдоль дорожки слева и справа, по хронологии
+    // зал «История пожарной техники»: сенсорные терминалы (вместо стендов-панелей) вдоль дорожки
+    // слева и справа, по хронологии; на стойке каждого терминала — герб школы, на экране —
+    // информация стенда (год, название, фото, текст), клик по экрану или E открывает карточку
     if (hall.key === "technique") {
-      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "technique"); // 12 панелей
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "technique"); // 12 терминалов
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       // слева — нечётные, справа — чётные, от задней стены (+z) к двери (-z) по хронологии
       const zs = [12, 11, 8, 7, 4, 3, 0, -1, -4, -5, -8, -9, -12, -13, -14];
       kron.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (12 - i);
-        if (i % 2 === 0) {
-          const p = makeEraPanel(ex, lx, z, leftYaw, i);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.4, maxX: lx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
-        } else {
-          const p = makeEraPanel(ex, rx, z, rightYaw, i);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.4, maxX: rx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
-        }
+        const left = i % 2 === 0;
+        const kx = left ? lx : rx;
+        const kyaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("technique-kiosk-screen-" + (i + 1) + ".jpg", null, kx, z, kyaw);
+        // как стенд: карточка экспоната открывается кликом по терминалу или клавишей E
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind, circle: true };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: kx - 1.0, maxX: kx + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
       // Панно «История пожарной техники» — на задней стене во всю стену по ширине и высоте
       // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом),
@@ -3439,6 +3440,10 @@
     if (stand) {
       if (stand.userData && stand.userData.plasmaTV) { tvClick(cx); return; }
       if (stand.userData && stand.userData.touchKiosk) {
+        if (stand.userData.exhibitId) {
+          const ex = state.exhibits.find(e => e.id === stand.userData.exhibitId);
+          if (ex) { openExhibit(ex); return; }
+        }
         const pf = stand.userData.poster;
         if (pf && DATA.images[pf]) lightboxOpen([pf], 0);
         return;
@@ -3651,7 +3656,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=myaciqva"></script>
+<script src="assets/mobile.js?v=myadfgzv"></script>
 </body>
 </html>
 
