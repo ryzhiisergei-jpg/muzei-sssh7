@@ -78,6 +78,11 @@
   #lightbox.zoomed { display: block; overflow: auto; padding: 0; text-align: center; }
   #lightbox.zoomed img { max-width: none; max-height: none; margin: 16px auto; border-radius: 0; cursor: zoom-out; }
   #lightboxHint { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 12px; color: #e7d9b8; background: rgba(18,16,13,.78); padding: 6px 12px; border-radius: 8px; letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
+  #lbPrev, #lbNext { position: fixed; top: 50%; transform: translateY(-50%); z-index: 85; display: none; align-items: center; justify-content: center; width: 56px; height: 96px; border: 1px solid rgba(201,162,74,.75); border-radius: 12px; background: rgba(18,16,13,.62); color: #f2e2b8; font: 44px/1 Georgia, serif; cursor: pointer; user-select: none; }
+  #lbPrev { left: 12px; } #lbNext { right: 12px; }
+  #lbPrev:hover, #lbNext:hover { background: rgba(46,38,26,.85); }
+  #lightbox.multi #lbPrev, #lightbox.multi #lbNext { display: flex; }
+  #lightbox.zoomed #lbPrev, #lightbox.zoomed #lbNext { display: none; }
 
   button.act {
     font-family: inherit; font-size: 14px; padding: 9px 18px; border-radius: 8px; cursor: pointer;
@@ -156,7 +161,7 @@
 <div id="hint" class="panel">Подойдите к экспонату и нажмите <kbd>E</kbd></div>
 <div id="toast" class="panel"></div>
 <div id="overlay"><div class="modal" id="modal"></div></div>
-<div id="lightbox" aria-hidden="true"><img id="lightboxImg" alt=""><div id="lightboxHint"></div></div>
+<div id="lightbox" aria-hidden="true"><img id="lightboxImg" alt=""><button id="lbPrev" type="button" aria-label="Предыдущий слайд">‹</button><button id="lbNext" type="button" aria-label="Следующий слайд">›</button><div id="lightboxHint"></div></div>
 
 <div id="start">
   <div class="cover">
@@ -170,7 +175,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=myadfgzv"></script>
+<script src="data.js?v=myagt9g3"></script>
 <script>
 (function () {
   "use strict";
@@ -2162,29 +2167,29 @@
       }
     }
 
-    // зал «Мы кадеты»: все стенды в один косающийся ряд вдоль дорожки
+    // зал «Мы кадеты»: сенсорные панели (вместо стендов) в один ряд вдоль дорожки в шахматном
+    // порядке; на стойке каждой панели — герб школы, на экране — информация стенда
+    // (подзаголовок, название, фото, текст), клик по экрану или E открывает карточку
     if (hall.key === "cadets") {
-      // порядок рядов: «Музейные уроки» (№1), «Кадетские будни» (№2), «Первые пожарные кадеты» (№3), «Проекты кадет» (№4)
+      // порядок рядов: «Музейные уроки» (№1), «Первые пожарные кадеты» (№2), «Проекты кадет» (№3),
+      // далее хронологические панели (kad-*)
       const themeIds = ["cadets-lessons", "cadets-slides", "cadets-projects"];
       const theme = themeIds.map(id => DATA.exhibits.find(e => e.id === id)).filter(Boolean);
-      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // 9 хронологических
-      const all = theme.concat(kron); // 13 стендов
+      const kron = DATA.exhibits.filter(e => e.circle && e.hall === "cadets"); // хронологические панели
+      const all = theme.concat(kron); // 9 панелей
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       // z снижается от входа (+z) к задней стене (-z), слева/справа в шахматном порядке
       const zs = [12, 11, 8, 7, 4, 3, 0, -1, -4, -5, -8, -9, -12, -13];
       all.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (12 - i);
-        // все стенды зала — в единой архитектуре эры-панели (как «Присяга кадета»)
-        if (i % 2 === 0) {
-          const p = makeEraPanel(ex, lx, z, leftYaw, i);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.4, maxX: lx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
-        } else {
-          const p = makeEraPanel(ex, rx, z, rightYaw, i);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.4, maxX: rx + 1.4, minZ: z - 1.2, maxZ: z + 1.2 });
-        }
+        const left = i % 2 === 0;
+        const x = left ? lx : rx;
+        const yaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("cadets-kiosk-screen-" + (i + 1) + ".jpg", null, x, z, yaw);
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
       // эмблема школы — у задней стены (z=13.4), пара стенд+знамя центрирована на оси дорожки (x=0)
       const es = makeEmblemStand("school-flag-diploma.jpg", 0.55, 13.4, Math.PI, "ЗНАМЯ ШКОЛЫ", 2.5, 1.88);
@@ -2336,7 +2341,7 @@
         const tvImgs = [];
         let tvIdx = 0, tvLoaded = 0;
         const tvTotal = tvSlides.length;
-        const tvState = { idx: 0, total: tvTotal, timer: 0, period: 6000, last: 0 };
+        const tvState = { idx: 0, total: tvTotal, timer: 0, period: 6000, last: 0, slides: tvSlides };
         tvState.draw = function () {
           const im = tvImgs[tvState.idx];
           if (im && im.complete && im.naturalWidth) {
@@ -2402,37 +2407,39 @@
       }
     }
 
-    // зал «Пожарные в годы войны»: все стенды (тематические + панели) вдоль дорожки одной строкой
+    // зал «Пожарные в годы войны»: сенсорные панели (вместо стендов) вдоль дорожки одной строкой —
+    // 2 тематические панели и 10 хроникальных; на стойке каждой панели — герб школы, на экране —
+    // информация стенда (подзаголовок, название, фото, текст), клик по экрану или E открывает карточку
     if (hall.key === "war") {
       const theme = exhibitsOf("war").filter(e => !e.circle);   // 2 тематических
       const kron = DATA.exhibits.filter(e => e.circle && e.hall === "war"); // 10 панелей
-      const all = theme.concat(kron); // 12 стендов
+      const all = theme.concat(kron); // 12 панелей
       const leftYaw = 1.2, rightYaw = -1.2;
       const lx = -5.0, rx = 5.0;
       const zs = [13, 12, 9, 8, 5, 4, 1, 0, -3, -4, -7, -8];
       all.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (12 - i);
-        if (i % 2 === 0) {
-          const p = ex.circle ? makeEraPanel(ex, lx, z, leftYaw, i) : makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - (ex.circle ? 1.4 : 1.6), maxX: lx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
-        } else {
-          const p = ex.circle ? makeEraPanel(ex, rx, z, rightYaw, i) : makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - (ex.circle ? 1.4 : 1.6), maxX: rx + (ex.circle ? 1.4 : 1.6), minZ: z - (ex.circle ? 1.2 : 1.7), maxZ: z + (ex.circle ? 1.2 : 1.7) });
-        }
+        const left = i % 2 === 0;
+        const x = left ? lx : rx;
+        const yaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("war-kiosk-screen-" + (i + 1) + ".jpg", null, x, z, yaw);
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
     }
 
-    // зал «ВДПО»: стенд «Всероссийское добровольное пожарное общество» — у задней стены
-    // по центру дорожки лицом к двери; остальные 8 стендов — слева и справа от дорожки
-    // под углом, на равных расстояниях
+    // зал «ВДПО»: сенсорные панели (вместо стендов). Панель «Всероссийское добровольное
+    // пожарное общество» — у задней стены по центру дорожки лицом в зал; остальные 8 панелей —
+    // слева и справа от дорожки под углом, на равных расстояниях. На стойке каждой панели —
+    // герб школы, на экране — информация стенда; клик по экрану или E открывает карточку.
     if (hall.key === "vdpo") {
       const main = DATA.exhibits.find(e => e.id === "vdpo-1");
       if (main) {
-        const s = makeStand(main, 0, 13.4, Math.PI);
+        const s = makeTouchKiosk("vdpo-kiosk-screen-1.jpg", null, 0, 13.4, Math.PI);
+        s.userData = { touchKiosk: true, exhibitId: main.id, kind: main.kind };
         scene.add(s); standMeshes.push(s);
-        obstacles.push({ minX: -1.5, maxX: 1.5, minZ: 12.3, maxZ: 14.5 });
+        obstacles.push({ minX: -1.0, maxX: 1.0, minZ: 12.35, maxZ: 14.45 });
       }
       const order = ["vdpo-2","vdpo-3","vdpo-4","vdpo-5","vdpo-6","vdpo-7","vdpo-8","vdpo-9","vdpo-10"];
       const stands = order.map(id => DATA.exhibits.find(e => e.id === id)).filter(Boolean);
@@ -2441,78 +2448,36 @@
       const zs = [12, 11, 7, 6, 2, 1, -3, -4, -8];
       stands.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (-4 - (i - 7));
-        if (i % 2 === 0) {
-          const p = makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        } else {
-          const p = makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        }
+        const left = i % 2 === 0;
+        const x = left ? lx : rx;
+        const yaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("vdpo-kiosk-screen-" + (i + 2) + ".jpg", null, x, z, yaw);
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
     }
 
-    // зал «Экипировка и экспонаты»: стенды вдоль дорожки под углом (все обычные, не панорамы)
+    // зал «Экипировка и экспонаты»: сенсорные панели (вместо стендов). На стойке каждой панели —
+    // герб школы, на экране — информация стенда (название, фото, текст), клик по экрану или E
+    // открывает карточку экспоната.
+    // Витрина-стеллаж «Пожарные каски», автомобили КАМАЗ и ПМГ-1, конная телега и таблички — без изменений.
     if (hall.key === "equipment") {
-      // остальные стенды зала расставляются отдельно (см. ниже)
-      const stands = exhibitsOf("equipment").filter(e => !e.circle && !["eq-engine", "eq-pump", "eq-pmg1"].includes(e.id));
-      const leftYaw = 1.2, rightYaw = -1.2;
-      const lx = -5.0, rx = 5.0;
-      const zs = [11, 10, 7, 6, 3, 2, -1];
-      stands.forEach((ex, i) => {
-        const z = zs[i] !== undefined ? zs[i] : (-1 - i);
-        if (i % 2 === 0) {
-          const p = makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        } else {
-          const p = makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        }
+      const panels = [
+        { id: "eq-helmet-history",  x: -5.0, z: 10, yaw: 1.2,  screen: "equipment-kiosk-screen-1.jpg" }, // «История пожарной каски»
+        { id: "eq-pump",            x: 5.0,  z: 10, yaw: -1.2, screen: "equipment-kiosk-screen-2.jpg" }, // «Ручной пожарный насос»
+        { id: "eq-protective-suit", x: -5.0, z: 7,  yaw: 1.2,  screen: "equipment-kiosk-screen-3.jpg" }, // «Экипировка пожарного…»
+        { id: "eq-combat-clothes",  x: -5.0, z: 4,  yaw: 1.2,  screen: "equipment-kiosk-screen-4.jpg" }, // «История боевой одежды пожарного»
+        { id: "eq-sizod",           x: -5.0, z: -2, yaw: 1.2,  screen: "equipment-kiosk-screen-5.jpg" }  // «История СИЗОД»
+      ];
+      panels.forEach(pn => {
+        const ex = exhibitsOf("equipment").find(e => e.id === pn.id) || DATA.exhibits.find(e => e.id === pn.id);
+        if (!ex) return;
+        const p = makeTouchKiosk(pn.screen, null, pn.x, pn.z, pn.yaw);
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: pn.x - 1.0, maxX: pn.x + 1.0, minZ: pn.z - 1.05, maxZ: pn.z + 1.05 });
       });
-
-      // стенд «История пожарной каски» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
-      // слева от дорожки под углом (экран повёрнут на дорожку)
-      const helmetHist = exhibitsOf("equipment").find(e => e.id === "eq-helmet-history");
-      if (helmetHist) {
-        const hlx = -5.0, hz = 10, hyaw = 1.2;
-        const hp = makeEraPanel(helmetHist, hlx, hz, hyaw, 0);
-        scene.add(hp); standMeshes.push(hp);
-        obstacles.push({ minX: hlx - 1.4, maxX: hlx + 1.4, minZ: hz - 1.2, maxZ: hz + 1.2 });
-      }
-
-      // стенд «Экипировка пожарного: от теплоотражательного костюма к современной боевой одежде» —
-      // между «Историей пожарной каски» (z=10) и «Историей боевой одежды» (z=4), та же архитектура (makeEraPanel),
-      // слева от дорожки под углом (экран повёрнут на дорожку)
-      const protectiveSuit = exhibitsOf("equipment").find(e => e.id === "eq-protective-suit");
-      if (protectiveSuit) {
-        const psx = -5.0, psz = 7, psyaw = 1.2;
-        const psp = makeEraPanel(protectiveSuit, psx, psz, psyaw, 0);
-        scene.add(psp); standMeshes.push(psp);
-        obstacles.push({ minX: psx - 1.4, maxX: psx + 1.4, minZ: psz - 1.2, maxZ: psz + 1.2 });
-      }
-
-      // стенд «История боевой одежды пожарного» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
-      // слева от дорожки под углом (экран повёрнут на дорожку)
-      const combatClothes = exhibitsOf("equipment").find(e => e.id === "eq-combat-clothes");
-      if (combatClothes) {
-        const clx = -5.0, clz = 4, clyaw = 1.2;
-        const cpanel = makeEraPanel(combatClothes, clx, clz, clyaw, 0);
-        scene.add(cpanel); standMeshes.push(cpanel);
-        obstacles.push({ minX: clx - 1.4, maxX: clx + 1.4, minZ: clz - 1.2, maxZ: clz + 1.2 });
-      }
-
-      // стенд «История СИЗОД» — в архитектуре стендов зала «Мы кадеты» (makeEraPanel),
-      // слева от дорожки под углом (экран повёрнут на дорожку)
-      const sizodHist = exhibitsOf("equipment").find(e => e.id === "eq-sizod");
-      if (sizodHist) {
-        const slx = -5.0, slz = -2, slyaw = 1.2;
-        const spanel = makeEraPanel(sizodHist, slx, slz, slyaw, 0);
-        scene.add(spanel); standMeshes.push(spanel);
-        obstacles.push({ minX: slx - 1.4, maxX: slx + 1.4, minZ: slz - 1.2, maxZ: slz + 1.2 });
-      }
 
       // пожарный автомобиль «АЦ на базе КАМАЗ» — стоит на свободном месте (справа от дорожки),
       // billboard-спрайт (поворачивается к посетителю), реалистичные пропорции.
@@ -2564,17 +2529,6 @@
       pmgSign.userData = { exhibitId: "eq-pmg1" };
       scene.add(pmgSign); standMeshes.push(pmgSign);
 
-      // стенд «Ручной пожарный насос» (eq-pump) — напротив стенда «История пожарной каски»:
-      // тот стоит слева от дорожки в (-5.0, 10) с поворотом 1.2, этот — справа от дорожки
-      // в (5.0, 10) с поворотом −1.2 (зеркально, как стенды в остальных залах); экраном на дорожку
-      const pump = exhibitsOf("equipment").find(e => e.id === "eq-pump");
-      if (pump) {
-        const px = 5.0, pz = 10.0;
-        const p = makeStand(pump, px, pz, -1.2);
-        scene.add(p); standMeshes.push(p);
-        obstacles.push({ minX: px - 1.6, maxX: px + 1.6, minZ: pz - 1.7, maxZ: pz + 1.7 });
-      }
-
       // --- ЛЕВАЯ СТОРОНА: конная пожарная телега (стенды «История пожарной каски», «СИЗОД» и «Боевая одежда» убраны) ---
 
       // 4) витрина-стеллаж «Пожарные каски» — у задней стены по центру, экраном в зал
@@ -2622,7 +2576,9 @@
       obstacles.push({ minX: 3.6, maxX: 5.2, minZ: -5.5, maxZ: -2.5 });
     }
 
-    // зал «О школе»: стенды вдоль дорожки (слева 1–4, справа 5–8) под углом
+    // зал «О школе»: сенсорные панели (вместо стендов) вдоль дорожки — слева 1–4, справа 5–8,
+    // под углом к проходу; на стойке каждой панели — герб школы, на экране — информация
+    // стенда (подзаголовок, название, фото, текст), клик по экрану или E открывает карточку
     if (hall.key === "graduates") {
       // новая нумерация (по желанию заказчика):
       // бывшие 4→1, 5→2, 6→3, 7→4  (слева)
@@ -2646,29 +2602,30 @@
         const ex = state.exhibits.find(e => e.id === id);
         if (!ex) return;
         const num = i + 1;
-        if (num <= 4) {
-          const z = leftZ[num - 1];
-          const p = makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        } else {
-          const z = rightZ[num - 5];
-          const p = makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        }
+        const left = num <= 4;
+        const x = left ? lx : rx;
+        const z = left ? leftZ[num - 1] : rightZ[num - 5];
+        const yaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("school-kiosk-screen-" + num + ".jpg", null, x, z, yaw);
+        // как стенд: карточка экспоната открывается кликом по панели или клавишей E
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
     }
 
-    // зал «9 отряд ФПС»: стенд отряда на заднюю стену, ПСЧ — вдоль дорожки под углом
+    // зал «9 отряд ФПС»: сенсорные панели (вместо стендов). Панель отряда — по центру задней
+    // стены лицом в зал; панели ПСЧ — вдоль дорожки слева/справа в шахматном порядке.
+    // На стойке каждой панели — герб школы, на экране — информация стенда; клик или E открывает карточку
     if (hall.key === "det9") {
       const otryad = DATA.exhibits.find(e => e.id === "det9");
       const psch = exhibitsOf("det9").filter(e => e.id !== "det9");
-      // стенд отряда — по центру задней стены (z=+13.4), лицом в зал
+      // панель отряда — по центру задней стены (z=+13.4), лицом в зал
       if (otryad) {
-        const s = makeStand(otryad, 0, 13.4, Math.PI);
+        const s = makeTouchKiosk("det9-kiosk-screen-1.jpg", null, 0, 13.4, Math.PI);
+        s.userData = { touchKiosk: true, exhibitId: otryad.id, kind: otryad.kind };
         scene.add(s); standMeshes.push(s);
-        obstacles.push({ minX: -1.5, maxX: 1.5, minZ: 12.3, maxZ: 14.5 });
+        obstacles.push({ minX: -1.0, maxX: 1.0, minZ: 12.35, maxZ: 14.45 });
       }
       // ПСЧ-части вдоль дорожки слева/справа, в шахматном порядке
       const leftYaw = 1.2, rightYaw = -1.2;
@@ -2676,15 +2633,13 @@
       const zs = [10, 9, 6, 5, 2, 1, -2, -3, -6];
       psch.forEach((ex, i) => {
         const z = zs[i] !== undefined ? zs[i] : (-6 - i);
-        if (i % 2 === 0) {
-          const p = makeStand(ex, lx, z, leftYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: lx - 1.6, maxX: lx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        } else {
-          const p = makeStand(ex, rx, z, rightYaw);
-          scene.add(p); standMeshes.push(p);
-          obstacles.push({ minX: rx - 1.6, maxX: rx + 1.6, minZ: z - 1.7, maxZ: z + 1.7 });
-        }
+        const left = i % 2 === 0;
+        const x = left ? lx : rx;
+        const yaw = left ? leftYaw : rightYaw;
+        const p = makeTouchKiosk("det9-kiosk-screen-" + (i + 2) + ".jpg", null, x, z, yaw);
+        p.userData = { touchKiosk: true, exhibitId: ex.id, kind: ex.kind };
+        scene.add(p); standMeshes.push(p);
+        obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
 
       // Доска почёта МЧС России — на стене слева от двери в следующий зал (z=-14.5),
@@ -2947,6 +2902,7 @@
     img.src = DATA.images[lb.list[lb.idx]] || "";
     lb.zoomed = false;
     lightboxEl().classList.remove("zoomed");
+    lightboxEl().classList.toggle("multi", lb.list.length > 1);
     lightboxPaintHint();
     if (typeof lb.onChange === "function") { try { lb.onChange(lb.idx); } catch (e) {} }
   }
@@ -2954,7 +2910,7 @@
     const parts = [];
     if (lb.list.length > 1) parts.push((lb.idx + 1) + " / " + lb.list.length);
     parts.push(lb.zoomed ? "клик — вернуть к размеру экрана" : "клик — увеличить");
-    if (lb.list.length > 1) parts.push("← → — листать");
+    if (lb.list.length > 1) parts.push("← → или ‹ › — листать");
     parts.push("Esc — закрыть");
     el("lightboxHint").textContent = parts.join(" · ");
   }
@@ -2969,7 +2925,7 @@
   function lightboxClose() {
     lb.open = false; lb.zoomed = false; lb.onChange = null;
     const box = lightboxEl();
-    box.classList.remove("show", "zoomed");
+    box.classList.remove("show", "zoomed", "multi");
     box.setAttribute("aria-hidden", "true");
     el("lightboxImg").removeAttribute("src");
   }
@@ -2983,6 +2939,9 @@
     const box = lightboxEl();
     if (!box || box._bound) return;
     box._bound = true;
+    const lbPrevBtn = el("lbPrev"), lbNextBtn = el("lbNext");
+    if (lbPrevBtn) lbPrevBtn.addEventListener("click", e => { e.stopPropagation(); if (lb.list.length > 1) lightboxShow(lb.idx - 1); });
+    if (lbNextBtn) lbNextBtn.addEventListener("click", e => { e.stopPropagation(); if (lb.list.length > 1) lightboxShow(lb.idx + 1); });
     box.addEventListener("click", e => {
       if (e.target && e.target.id === "lightboxImg") { lightboxToggleZoom(); return; }
       if (lb.zoomed) { lightboxClose(); return; }
@@ -2996,8 +2955,10 @@
     document.addEventListener("keydown", e => {
       if (!lb.open) return;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (lb.zoomed) lightboxToggleZoom(); else lightboxClose(); }
-      else if (e.key === "ArrowLeft" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx - 1); }
-      else if (e.key === "ArrowRight" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx + 1); }
+      else if ((e.key === "ArrowLeft" || e.key === "PageUp") && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx - 1); }
+      else if ((e.key === "ArrowRight" || e.key === "PageDown") && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.idx + 1); }
+      else if (e.key === "Home" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(0); }
+      else if (e.key === "End" && lb.list.length > 1) { e.preventDefault(); e.stopPropagation(); lightboxShow(lb.list.length - 1); }
     }, true);
   }
 
@@ -3265,7 +3226,9 @@
     el("hint").innerHTML = pendingPoint
       ? "Точка отмечена — щёлкните ещё раз, чтобы перейти"
       : (near
-        ? (near.userData.kiosk ? "Клик по тумбе или <kbd>E</kbd> — книга отзывов" : "Клик по стенду или <kbd>E</kbd> — изучить экспонат")
+        ? (near.userData.kiosk ? "Клик по тумбе или <kbd>E</kbd> — книга отзывов"
+          : near.userData.plasmaTV ? "Клик по экрану или <kbd>E</kbd> — открыть слайд крупно и листать"
+          : "Клик по стенду или <kbd>E</kbd> — изучить экспонат")
         : "Кликните по полу — метка, второй клик — переход · клик по стенду — подойти");
 
     const dzDoor = Math.abs(player.pos.z - (-ROOM_D / 2 + 2.2));
@@ -3308,7 +3271,7 @@
     const dt = Math.min(clock.getDelta(), 0.05);
     updateFlame();
     // плазменная панель: автоматическое перелистывание слайдов презентации
-    if (plasmaTV && !paused && state.phase === "play" && plasmaTV.userData.tvState) {
+    if (plasmaTV && !paused && state.phase === "play" && !lb.open && plasmaTV.userData.tvState) {
       const ts = plasmaTV.userData.tvState;
       ts.timer += dt;
       if (ts.timer >= ts.period) ts.next();
@@ -3372,22 +3335,15 @@
     return null;
   }
 
-  // клик по плазменной панели: левая треть — назад, правая — вперёд, середина — вперёд
-  function tvClick(cx) {
+  // клик по плазменной панели (или E рядом с ней): текущий слайд открывается крупно в лайтбоксе;
+  // там слайды можно перелистывать от первого до последнего — стрелками ← →, PageUp/PageDown,
+  // Home/End, кнопками ‹ ›, а телевизор синхронно показывает выбранный слайд
+  function tvOpenSlide() {
     if (!plasmaTV || !plasmaTV.userData.tvState) return;
     const ts = plasmaTV.userData.tvState;
-    const rect = renderer.domElement.getBoundingClientRect();
-    const p = plasmaTV.userData.bounds;
-    // проекция центра панели, чтобы понять долю экрана по горизонтали
-    let cxTv = rect.left + rect.width / 2;
-    try {
-      camera.updateMatrixWorld(true);
-      const v = new TH.Vector3((p.minX + p.maxX) / 2, (p.minY + p.maxY) / 2, p.z).project(camera);
-      cxTv = rect.left + (v.x + 1) / 2 * rect.width;
-      const wHalf = Math.abs(((new TH.Vector3(p.maxX, (p.minY + p.maxY) / 2, p.z).project(camera).x + 1) / 2 * rect.width) - ((v.x + 1) / 2 * rect.width));
-      const dx = cx - cxTv;
-      if (dx < -wHalf * 0.28) ts.prev(); else ts.next();
-    } catch (e) { ts.next(); }
+    const slides = ts.slides || [];
+    if (!slides.length) return;
+    lightboxOpen(slides, ts.idx, function (i) { ts.show(i); });
   }
 
   function pickFloor(cx, cy) {
@@ -3438,7 +3394,7 @@
     }
     const stand = pickStand(cx, cy);
     if (stand) {
-      if (stand.userData && stand.userData.plasmaTV) { tvClick(cx); return; }
+      if (stand.userData && stand.userData.plasmaTV) { tvOpenSlide(); return; }
       if (stand.userData && stand.userData.touchKiosk) {
         if (stand.userData.exhibitId) {
           const ex = state.exhibits.find(e => e.id === stand.userData.exhibitId);
@@ -3480,7 +3436,7 @@
       keys[code] = true;
       if (code === "KeyE" && !e.repeat && state.phase === "play") {
         const t = nearestTarget();
-        if (t && t.userData && t.userData.plasmaTV && t.userData.tvState) { t.userData.tvState.next(); return; }
+        if (t && t.userData && t.userData.plasmaTV && t.userData.tvState) { tvOpenSlide(); return; }
         openTarget(t);
       }
       // ←/→ у плазменной панели листают слайды, если посетитель смотрит на экран
@@ -3656,7 +3612,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=myadfgzv"></script>
+<script src="assets/mobile.js?v=myagt9g3"></script>
 </body>
 </html>
 
