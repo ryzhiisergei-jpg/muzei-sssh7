@@ -170,7 +170,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=my9yxv3q"></script>
+<script src="data.js?v=mya7olev"></script>
 <script>
 (function () {
   "use strict";
@@ -1015,17 +1015,8 @@
     box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, -ROOM_D / 2 + t / 2 + 0.1, g);
     box(ROOM_W, 0.3, t + 0.2, gold, 0, WALL_H - 0.25, ROOM_D / 2 - t / 2 - 0.1, g);
 
-    // вывеска музея над входом
-    if (hall.key === "hall") {
-      const sign = new TH.Mesh(new TH.PlaneGeometry(8.4, 2.1),
-        new TH.MeshStandardMaterial({ map: makeSignTexture(), roughness: 0.85, emissive: 0x223044, emissiveIntensity: 0.25 }));
-      sign.position.set(0, 4.9, ROOM_D / 2 - t - 0.03);
-      sign.rotation.y = Math.PI;
-      g.add(sign);
-      const signLight = new TH.PointLight(0xffe0b0, 12, 10, 2);
-      signLight.position.set(0, 5.2, ROOM_D / 2 - 2.2);
-      g.add(signLight);
-    }
+    // вывеска «Музей пожарного дела МБОУ ССШ № 7» на задней стене фойе снята по просьбе
+    // заказчика 30.12.2026 — задняя стена остаётся чистой (вывеска была над входом)
 
     // ковровая дорожка
     const carpet = new TH.Mesh(new TH.PlaneGeometry(7, ROOM_D - 7), mat(0x5a2a24, 0.95));
@@ -2051,10 +2042,31 @@
       figureSprites.push(pf);
       obstacles.push({ minX: 5.6, maxX: 7.4, minZ: -14.3, maxZ: -12.5 });
 
-      // баннер «Виртуальный музей · Огнеборцы» — стенд по центру задней стены вестибюля
-      const vb = makeBannerStele("vestibule-banner.jpg", 0, 13.4, Math.PI, 4.4, 2.95);
-      scene.add(vb); standMeshes.push(vb);
-      obstacles.push({ minX: -2.4, maxX: 2.4, minZ: 12.4, maxZ: 14.4 });
+      // Панно «Виртуальный музей · Огнеборцы» — на задней стене фойе во всю стену
+      // (ROOM_W − 0.8 × WALL_H = 21.2×7.2; z=+14.38 — перед плинтусом и золотым карнизом,
+      // как панно на задней стене зала «История пожарной охраны»), лицом в зал.
+      // Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const vpW = ROOM_W - 0.8, vpH = WALL_H;
+        const vp = new TH.Mesh(new TH.PlaneGeometry(vpW, vpH),
+          new TH.MeshStandardMaterial({ map: photoTexture("vestibule-wall-poster.jpg"), roughness: 0.85 }));
+        vp.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
+        vp.rotation.y = Math.PI;
+        scene.add(vp); standMeshes.push(vp);
+      }
+
+      // Панно «Огонь и слава» — на левой стене фойе во всю стену
+      // (ROOM_D × WALL_H = 30×7.2; x=−10.38 — перед плинтусом и золотым карнизом, как панно
+      // на левой стене зала «История пожарной охраны»), лицом в зал. Пропорции 1280×720
+      // растянуты под геометрию стены.
+      {
+        const vlW = ROOM_D, vlH = WALL_H;
+        const vl = new TH.Mesh(new TH.PlaneGeometry(vlW, vlH),
+          new TH.MeshStandardMaterial({ map: photoTexture("vestibule-left-poster.jpg"), roughness: 0.85 }));
+        vl.position.set(-ROOM_W / 2 + 0.62, WALL_H / 2, 0);
+        vl.rotation.y = Math.PI / 2;
+        scene.add(vl); standMeshes.push(vl);
+      }
 
       // золотая надпись «Помнить. Гордиться. Быть достойными!» — на стене слева от двери в следующий зал
       // (вырезка с прозрачным фоном vestibule-motto.png, 793×1064; лицом в зал, декоративная)
@@ -2153,11 +2165,34 @@
         pn.rotation.y = Math.PI;
         scene.add(pn); standMeshes.push(pn);
       }
+      // Панно «Летопись истории создания пожарной техники России» — на левой стене зала
+      // во всю стену (ROOM_D × WALL_H = 30×7.2; x=−10.38 — перед плинтусом и золотым
+      // карнизом, как панно на левой стене зала «История пожарной охраны»), лицом в зал.
+      // Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const tlW = ROOM_D, tlH = WALL_H;
+        const tl = new TH.Mesh(new TH.PlaneGeometry(tlW, tlH),
+          new TH.MeshStandardMaterial({ map: photoTexture("technique-left-poster.jpg"), roughness: 0.85 }));
+        tl.position.set(-ROOM_W / 2 + 0.62, WALL_H / 2, 0);
+        tl.rotation.y = Math.PI / 2;
+        scene.add(tl); standMeshes.push(tl);
+      }
+      // Панно «Летопись истории создания пожарной техники России» — на правой стене зала
+      // во всю стену (ROOM_D × WALL_H = 30×7.2; x=+10.38 — перед плинтусом и золотым
+      // карнизом), лицом в зал. Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const trW = ROOM_D, trH = WALL_H;
+        const tr = new TH.Mesh(new TH.PlaneGeometry(trW, trH),
+          new TH.MeshStandardMaterial({ map: photoTexture("technique-right-poster.jpg"), roughness: 0.85 }));
+        tr.position.set(ROOM_W / 2 - 0.62, WALL_H / 2, 0);
+        tr.rotation.y = -Math.PI / 2;
+        scene.add(tr); standMeshes.push(tr);
+      }
     }
 
-    // зал «История пожарной охраны России»: напольных стендов нет — убраны по просьбе
-    // заказчика 30.12.2026. Остаются настенные экспозиции: эмблема, панно на задней и
-    // боковых стенах и плазменная панель с презентацией справа от двери.
+    // зал «История пожарной охраны России»: напольных стендов нет (убраны 30.12.2026);
+    // настенные экспозиции: эмблема, плазменная панель с презентацией, панно на задней
+    // и боковых стенах
     if (hall.key === "history") {
       // Эмблема пожарной охраны — на передней стене слева от двери в следующий зал «История пожарной техники»
       // (z=-14.55), по центру свободного участка стены между левым углом (x=-10.6 — внутренняя грань
@@ -3535,7 +3570,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=my9yxv3q"></script>
+<script src="assets/mobile.js?v=mya7olev"></script>
 </body>
 </html>
 
