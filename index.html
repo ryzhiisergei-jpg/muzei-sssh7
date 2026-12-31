@@ -175,7 +175,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mybvaias"></script>
+<script src="data.js?v=mybwmvfr"></script>
 <script>
 (function () {
   "use strict";
@@ -2191,14 +2191,8 @@
         scene.add(p); standMeshes.push(p);
         obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
-      // эмблема школы — у задней стены (z=13.4), пара стенд+знамя центрирована на оси дорожки (x=0)
-      const es = makeEmblemStand("school-flag-diploma.jpg", 0.55, 13.4, Math.PI, "ЗНАМЯ ШКОЛЫ", 2.5, 1.88);
-      scene.add(es); standMeshes.push(es);
-      obstacles.push({ minX: -0.85, maxX: 1.95, minZ: 12.4, maxZ: 14.4 });
-      // знамя школы — рядом со стендом «Знамя школы», слева от него
-      const fl = makeFlag("cadet-flag-cloth.png", -1.45, 13.4);
-      scene.add(fl); standMeshes.push(fl);
-      obstacles.push({ minX: -1.95, maxX: -0.95, minZ: 10.6, maxZ: 13.5 });
+      // Стенд «Знамя школы» и знамя на золотой стойке у задней стены убраны:
+      // грамота из стенда и знамя школы перенесены на правую стену (см. блок правой стены ниже).
       // Панно «Кадеты» — на задней стене зала во всю стену по ширине и высоте
       // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом,
       // как панно в зале «История пожарной техники»), лицом в зал, без стенда и коллизии.
@@ -2223,33 +2217,49 @@
         cl.rotation.y = Math.PI / 2;
         scene.add(cl); standMeshes.push(cl);
       }
-      // Панно «Кадеты» — на правой стене зала во всю стену
-      // (ROOM_D × WALL_H = 30×7.2; x=+10.38 — перед плинтусом и золотым карнизом,
-      // как панно на правой стене зала «История пожарной техники»), лицом в зал.
-      // Пропорции 1280×720 растянуты под геометрию стены.
+      // Герб школы — на левой стене между панно и задней стеной: участок 8.6×7.2 м
+      // (z от +6.4 до +15) поверх размытого поля панно, на 2 см ближе в зал (x=−10.36),
+      // чтобы не было z-fighting. Синий фон в тон знамени, тонкая двойная золотая рамка,
+      // герб по центру. Пропорции герба 1109×1235 сохранены.
       {
-        const crW = ROOM_D, crH = WALL_H;
-        const cr = new TH.Mesh(new TH.PlaneGeometry(crW, crH),
+        const panoW = WALL_H * 1280 / 720;            // 12.8 — ширина центрального панно 16:9
+        const sideW = (ROOM_D - panoW) / 2;           // 8.6 — участок до задней стены
+        const ce = new TH.Mesh(new TH.PlaneGeometry(sideW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-left-emblem.jpg"), roughness: 0.85 }));
+        ce.position.set(-ROOM_W / 2 + 0.62 + 0.02, WALL_H / 2, panoW / 2 + sideW / 2);
+        ce.rotation.y = Math.PI / 2;
+        scene.add(ce); standMeshes.push(ce);
+      }
+      // Правая стена целиком собрана из трёх полотен без зазоров (8.6 + 12.8 + 8.6 = 30 м):
+      // по центру — панно «Кадеты» (снимок 16:9 вписан по высоте 7.2 м, ширина 12.8 м, без
+      // растяжения); ближе к задней стене (z>0) — знамя школы (снимок 1:1 по высоте 7.2 м,
+      // узкие поля — размытое продолжение); ближе к передней стене (z<0) — грамота из стенда
+      // «Знамя школы». Все три — на x=+10.38, перед плинтусом и золотым карнизом, лицом в зал.
+      {
+        const rx = ROOM_W / 2 - 0.62;                 // 10.38
+        const panoW = WALL_H * 1280 / 720;            // 12.8 — ширина панно 16:9 во всю высоту
+        const sideW = (ROOM_D - panoW) / 2;           // 8.6 — участки до задней и передней стен
+        // панно «Кадеты» — по центру стены
+        const cr = new TH.Mesh(new TH.PlaneGeometry(panoW, WALL_H),
           new TH.MeshStandardMaterial({ map: photoTexture("cadets-right-poster.jpg"), roughness: 0.85 }));
-        cr.position.set(ROOM_W / 2 - 0.62, WALL_H / 2, 0);
+        cr.position.set(rx, WALL_H / 2, 0);
         cr.rotation.y = -Math.PI / 2;
         scene.add(cr); standMeshes.push(cr);
+        // знамя школы — между панно и задней стеной (+z)
+        const cf = new TH.Mesh(new TH.PlaneGeometry(sideW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-wall-flag.jpg"), roughness: 0.85 }));
+        cf.position.set(rx, WALL_H / 2, panoW / 2 + sideW / 2);
+        cf.rotation.y = -Math.PI / 2;
+        scene.add(cf); standMeshes.push(cf);
+        // грамота из стенда «Знамя школы» — между панно и передней стеной (−z)
+        const cd = new TH.Mesh(new TH.PlaneGeometry(sideW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-wall-diploma.jpg"), roughness: 0.85 }));
+        cd.position.set(rx, WALL_H / 2, -(panoW / 2 + sideW / 2));
+        cd.rotation.y = -Math.PI / 2;
+        scene.add(cd); standMeshes.push(cd);
       }
-      // Герб школы — на стене слева от двери в следующий зал (z=-14.5),
-      // как «Доска почёта» в «9 отряд», без стенда и коллизии. Пропорции 1109×1235.
-      {
-        const euW = 3.0, euH = euW * 1235 / 1109;
-        const g = new TH.Group();
-        const eu = new TH.Mesh(new TH.PlaneGeometry(euW, euH),
-          new TH.MeshStandardMaterial({ map: photoTexture("school-emblem.png"), transparent: true, alphaTest: 0.3, roughness: 0.85 }));
-        eu.position.set(-4.3, 1.35 + euH / 2, -ROOM_D / 2 + 0.45);
-        g.add(eu);
-        const euLight = new TH.PointLight(0xffe8c0, 5, 7, 2);
-        euLight.position.set(-4.3, 1.35 + euH + 0.6, -ROOM_D / 2 + 2.0);
-        g.add(euLight);
-        scene.add(g);
-        standMeshes.push(g);
-      }
+      // Герб школы перенесён с передней стены на левую (см. блок левой стены выше);
+      // на передней стене слева от двери в следующий зал теперь ничего нет.
     }
 
     // зал «История пожарной техники»: сенсорные терминалы (вместо стендов-панелей) вдоль дорожки
@@ -3648,7 +3658,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mybvaias"></script>
+<script src="assets/mobile.js?v=mybwmvfr"></script>
 </body>
 </html>
 
