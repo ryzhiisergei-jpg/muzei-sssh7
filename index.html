@@ -175,7 +175,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=myagt9g3"></script>
+<script src="data.js?v=mybvaias"></script>
 <script>
 (function () {
   "use strict";
@@ -2199,6 +2199,42 @@
       const fl = makeFlag("cadet-flag-cloth.png", -1.45, 13.4);
       scene.add(fl); standMeshes.push(fl);
       obstacles.push({ minX: -1.95, maxX: -0.95, minZ: 10.6, maxZ: 13.5 });
+      // Панно «Кадеты» — на задней стене зала во всю стену по ширине и высоте
+      // (21.2×7.2 — внутренний размер стены; z=+14.38 — перед плинтусом и золотым карнизом,
+      // как панно в зале «История пожарной техники»), лицом в зал, без стенда и коллизии.
+      // Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const cpW = ROOM_W - 0.8, cpH = WALL_H;
+        const cp = new TH.Mesh(new TH.PlaneGeometry(cpW, cpH),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-back-poster.jpg"), roughness: 0.85 }));
+        cp.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
+        cp.rotation.y = Math.PI;
+        scene.add(cp); standMeshes.push(cp);
+      }
+      // Панно «Ветераны и кадеты» — на левой стене зала во всю стену
+      // (ROOM_D × WALL_H = 30×7.2; x=−10.38 — перед плинтусом и золотым карнизом,
+      // как панно на левой стене зала «История пожарной техники»), лицом в зал.
+      // Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const clW = ROOM_D, clH = WALL_H;
+        const cl = new TH.Mesh(new TH.PlaneGeometry(clW, clH),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-left-poster.jpg"), roughness: 0.85 }));
+        cl.position.set(-ROOM_W / 2 + 0.62, WALL_H / 2, 0);
+        cl.rotation.y = Math.PI / 2;
+        scene.add(cl); standMeshes.push(cl);
+      }
+      // Панно «Кадеты» — на правой стене зала во всю стену
+      // (ROOM_D × WALL_H = 30×7.2; x=+10.38 — перед плинтусом и золотым карнизом,
+      // как панно на правой стене зала «История пожарной техники»), лицом в зал.
+      // Пропорции 1280×720 растянуты под геометрию стены.
+      {
+        const crW = ROOM_D, crH = WALL_H;
+        const cr = new TH.Mesh(new TH.PlaneGeometry(crW, crH),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-right-poster.jpg"), roughness: 0.85 }));
+        cr.position.set(ROOM_W / 2 - 0.62, WALL_H / 2, 0);
+        cr.rotation.y = -Math.PI / 2;
+        scene.add(cr); standMeshes.push(cr);
+      }
       // Герб школы — на стене слева от двери в следующий зал (z=-14.5),
       // как «Доска почёта» в «9 отряд», без стенда и коллизии. Пропорции 1109×1235.
       {
@@ -3612,7 +3648,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=myagt9g3"></script>
+<script src="assets/mobile.js?v=mybvaias"></script>
 </body>
 </html>
 
