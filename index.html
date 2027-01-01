@@ -175,7 +175,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mycwem7j"></script>
+<script src="data.js?v=myd0l1v3"></script>
 <script>
 (function () {
   "use strict";
@@ -2512,6 +2512,19 @@
         scene.add(p); standMeshes.push(p);
         obstacles.push({ minX: x - 1.0, maxX: x + 1.0, minZ: z - 1.05, maxZ: z + 1.05 });
       });
+      // Панно «Пожарные в годы войны» — на задней стене зала во всю стену
+      // (ROOM_W − 0.8 × WALL_H = 21.2×7.2; z=+14.38 — перед плинтусом и золотым карнизом,
+      // как панно на задней стене зала «Мы кадеты»), лицом в зал, без стенда и коллизии.
+      // Снимок кадрирован по ширине стены (cover, без растяжения) — сцена заполняет
+      // всю стену от края до края; текстура осветлена и контрастирована.
+      {
+        const wpW = ROOM_W - 0.8, wpH = WALL_H;
+        const wp = new TH.Mesh(new TH.PlaneGeometry(wpW, wpH),
+          new TH.MeshStandardMaterial({ map: photoTexture("war-back-poster.jpg"), roughness: 0.85 }));
+        wp.position.set(0, WALL_H / 2, ROOM_D / 2 - 0.62);
+        wp.rotation.y = Math.PI;
+        scene.add(wp); standMeshes.push(wp);
+      }
     }
 
     // зал «ВДПО»: сенсорные панели (вместо стендов). Панель «Всероссийское добровольное
@@ -3697,7 +3710,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mycwem7j"></script>
+<script src="assets/mobile.js?v=myd0l1v3"></script>
 </body>
 </html>
 
