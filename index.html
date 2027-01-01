@@ -190,7 +190,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=myd7wehs"></script>
+<script src="data.js?v=mydbd105"></script>
 <script>
 (function () {
   "use strict";
@@ -3406,6 +3406,30 @@ add(izba, B(0.06, 0.46, 0.63), M.iron, 3.44, FL + 0.23, 0.95);
         wp.rotation.y = Math.PI;
         scene.add(wp); standMeshes.push(wp);
       }
+      // Панно «Пожарные в годы войны» — на левой стене зала во всю стену
+      // (ROOM_D × WALL_H = 30×7.2; x=−10.38 — перед плинтусом и золотым карнизом,
+      // как панно на левой стене фойе), лицом в зал, без стенда и коллизии.
+      // Снимок кадрирован по ширине стены (cover, без растяжения) и осветлён.
+      {
+        const wlW = ROOM_D, wlH = WALL_H;
+        const wl = new TH.Mesh(new TH.PlaneGeometry(wlW, wlH),
+          new TH.MeshStandardMaterial({ map: photoTexture("war-left-poster.jpg"), roughness: 0.85 }));
+        wl.position.set(-ROOM_W / 2 + 0.62, WALL_H / 2, 0);
+        wl.rotation.y = Math.PI / 2;
+        scene.add(wl); standMeshes.push(wl);
+      }
+      // Панно «Пожарные в годы войны» — на правой стене зала во всю стену
+      // (ROOM_D × WALL_H = 30×7.2; x=+10.38 — перед плинтусом и золотым карнизом),
+      // лицом в зал, без стенда и коллизии.
+      // Снимок кадрирован по ширине стены (cover, без растяжения) и осветлён.
+      {
+        const wrW = ROOM_D, wrH = WALL_H;
+        const wr = new TH.Mesh(new TH.PlaneGeometry(wrW, wrH),
+          new TH.MeshStandardMaterial({ map: photoTexture("war-right-poster.jpg"), roughness: 0.85 }));
+        wr.position.set(ROOM_W / 2 - 0.62, WALL_H / 2, 0);
+        wr.rotation.y = -Math.PI / 2;
+        scene.add(wr); standMeshes.push(wr);
+      }
     }
 
     // зал «ВДПО»: сенсорные панели (вместо стендов). Панель «Всероссийское добровольное
@@ -4643,7 +4667,7 @@ add(izba, B(0.06, 0.46, 0.63), M.iron, 3.44, FL + 0.23, 0.95);
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=myd7wehs"></script>
+<script src="assets/mobile.js?v=mydbd105"></script>
 </body>
 </html>
 
