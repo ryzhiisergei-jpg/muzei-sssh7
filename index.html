@@ -175,7 +175,7 @@
 </div>
 
 <script src="assets/three.min.js"></script>
-<script src="data.js?v=mybwmvfr"></script>
+<script src="data.js?v=mycwem7j"></script>
 <script>
 (function () {
   "use strict";
@@ -2205,6 +2205,32 @@
         cp.rotation.y = Math.PI;
         scene.add(cp); standMeshes.push(cp);
       }
+      // «Торжественная клятва кадета» — на задней стене между панно «Кадеты» и правой стеной:
+      // участок 4.2×7.2 м (x от +6.4 до +10.6) поверх размытого поля панно, на 2 см ближе
+      // в зал (z=14.36), чтобы не было z-fighting. Синий фон в тон знамени, тонкая двойная
+      // золотая рамка, клятва по центру без ленты флага. Пропорции постера 1080×1680 сохранены.
+      {
+        const boPanoW = WALL_H * 1280 / 720;          // 12.8 — ширина панно «Кадеты»
+        const boW = (ROOM_W - 0.8 - boPanoW) / 2;     // 4.2 — между панно и правой стеной
+        const co = new TH.Mesh(new TH.PlaneGeometry(boW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-back-oath.jpg"), roughness: 0.85 }));
+        co.position.set(boPanoW / 2 + boW / 2, WALL_H / 2, ROOM_D / 2 - 0.62 - 0.02);
+        co.rotation.y = Math.PI;
+        scene.add(co); standMeshes.push(co);
+      }
+      // «Кодекс чести кадета» — на задней стене между панно «Кадеты» и левой стеной:
+      // участок 4.2×7.2 м (x от −10.6 до −6.4) поверх размытого поля панно, на 2 см ближе
+      // в зал (z=14.36). Те же тона и цвета, что у «Клятвы кадета»: синий фон в тон знамени,
+      // тонкая двойная золотая рамка, герб, светло-слоновый текст, золотые звёзды.
+      {
+        const bkPanoW = WALL_H * 1280 / 720;          // 12.8 — ширина панно «Кадеты»
+        const bkW = (ROOM_W - 0.8 - bkPanoW) / 2;     // 4.2 — между панно и левой стеной
+        const ck = new TH.Mesh(new TH.PlaneGeometry(bkW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-back-code.jpg"), roughness: 0.85 }));
+        ck.position.set(-(bkPanoW / 2 + bkW / 2), WALL_H / 2, ROOM_D / 2 - 0.62 - 0.02);
+        ck.rotation.y = Math.PI;
+        scene.add(ck); standMeshes.push(ck);
+      }
       // Панно «Ветераны и кадеты» — на левой стене зала во всю стену
       // (ROOM_D × WALL_H = 30×7.2; x=−10.38 — перед плинтусом и золотым карнизом,
       // как панно на левой стене зала «История пожарной техники»), лицом в зал.
@@ -2229,6 +2255,19 @@
         ce.position.set(-ROOM_W / 2 + 0.62 + 0.02, WALL_H / 2, panoW / 2 + sideW / 2);
         ce.rotation.y = Math.PI / 2;
         scene.add(ce); standMeshes.push(ce);
+      }
+      // Портрет «Торжественный портрет кадетов с ветеранами» — на левой стене между панно
+      // и передней стеной: участок 8.6×7.2 м (z от −15 до −6.4) поверх размытого поля панно,
+      // на 2 см ближе в зал (x=−10.36), чтобы не было z-fighting. Синий фон в тон знамени,
+      // тонкая двойная золотая рамка, портрет по центру. Пропорции снимка 1449×1085 сохранены.
+      {
+        const panoW = WALL_H * 1280 / 720;            // 12.8 — ширина центрального панно 16:9
+        const sideW = (ROOM_D - panoW) / 2;           // 8.6 — участок до передней стены
+        const cz = new TH.Mesh(new TH.PlaneGeometry(sideW, WALL_H),
+          new TH.MeshStandardMaterial({ map: photoTexture("cadets-left-portrait.jpg"), roughness: 0.85 }));
+        cz.position.set(-ROOM_W / 2 + 0.62 + 0.02, WALL_H / 2, -(panoW / 2 + sideW / 2));
+        cz.rotation.y = Math.PI / 2;
+        scene.add(cz); standMeshes.push(cz);
       }
       // Правая стена целиком собрана из трёх полотен без зазоров (8.6 + 12.8 + 8.6 = 30 м):
       // по центру — панно «Кадеты» (снимок 16:9 вписан по высоте 7.2 м, ширина 12.8 м, без
@@ -3658,7 +3697,7 @@
   init();
 })();
 </script>
-<script src="assets/mobile.js?v=mybwmvfr"></script>
+<script src="assets/mobile.js?v=mycwem7j"></script>
 </body>
 </html>
 
